@@ -159,7 +159,7 @@ export function TaskCaptureForm({ context, attemptedUrl, schedules }: TaskCaptur
           <p className="mx-auto mt-3 flex max-w-md items-start justify-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
             <Icon name="bell" size={14} className="mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-300" />
             <span>
-              Reminder set for {formatDateTimeLocal(saved.reminderAt)}. You’ll get a local notification — FocusGuard
+              Reminder set for {formatDateTimeLocal(saved.reminderAt)}. You’ll get a local notification — MindGate
               never opens the site for you.
             </span>
           </p>
@@ -418,7 +418,7 @@ export function TaskCaptureForm({ context, attemptedUrl, schedules }: TaskCaptur
 
         <p className="flex items-start gap-2 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
           <Icon name="info" size={13} className="mt-0.5 shrink-0" />
-          Capturing a task never unlocks {siteName}. Reminders notify you in FocusGuard; they never open distracting
+          Capturing a task never unlocks {siteName}. Reminders notify you in MindGate; they never open distracting
           websites automatically.
         </p>
       </form>

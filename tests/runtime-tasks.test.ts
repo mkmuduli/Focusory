@@ -116,7 +116,7 @@ describe('task reminders', () => {
 
     const notification = h.gateway.notifications.get('fg:task-reminders');
     expect(notification).toMatchObject({
-      title: 'FocusGuard · Time to revisit captured tasks',
+      title: 'MindGate · Time to revisit captured tasks',
       message: 'You have 1 pending task — Learning (1).',
     });
     expect(notification?.message).not.toContain('http');
@@ -233,7 +233,7 @@ describe('job-search window notifications', () => {
 
     const notification = h.gateway.notifications.get(`fg:window:${schedule.id}`);
     expect(notification).toMatchObject({
-      title: 'FocusGuard · Job search window started',
+      title: 'MindGate · Job search window started',
       message: 'Your job-search window has started. You have 1 pending task — Job Search (1).',
     });
     expect(notification?.contextMessage).toContain('Job hunt');

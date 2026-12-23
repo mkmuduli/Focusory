@@ -66,7 +66,7 @@ export function UnlockModal({
             <Icon name="key" size={16} />
           </span>
           <p className="text-xs leading-relaxed text-emerald-900 dark:text-emerald-100">
-            Ask the trusted person who set up FocusGuard for the administrator password. There is no
+            Ask the trusted person who set up MindGate for the administrator password. There is no
             password recovery.
           </p>
         </div>

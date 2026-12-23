@@ -307,7 +307,7 @@ export function HolidaysPage() {
             <EmptyState
               icon="sun"
               title="No upcoming holidays"
-              description="Declare a holiday when you want FocusGuard to stand down for a whole day without deleting or editing your schedules."
+              description="Declare a holiday when you want MindGate to stand down for a whole day without deleting or editing your schedules."
             />
           </div>
         ) : (

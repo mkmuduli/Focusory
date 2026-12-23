@@ -125,7 +125,7 @@ function PasswordSetupStep({ onDone }: { onDone: () => void }) {
       <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50/80 px-3 py-2.5 text-[11px] leading-relaxed text-amber-950 dark:border-amber-400/20 dark:bg-amber-400/[0.07] dark:text-amber-100">
         <Icon name="alert" size={14} className="mt-0.5 shrink-0 text-amber-600 dark:text-amber-300" />
         <span>
-          <strong className="font-semibold">There is no password recovery.</strong> FocusGuard is local-first and
+          <strong className="font-semibold">There is no password recovery.</strong> MindGate is local-first and
           has no account or server. If this password is lost, protected settings cannot be changed without
           removing the extension and its local data.
         </span>
@@ -191,7 +191,7 @@ function SetupStep({ onFinished }: { onFinished: () => void }) {
         );
         if (outcome.status === 'permission-denied') {
           setSiteError(
-            'Browser access was not granted. FocusGuard needs your permission for each site before it can block it. Nothing was added.',
+            'Browser access was not granted. MindGate needs your permission for each site before it can block it. Nothing was added.',
           );
           return;
         }
@@ -247,7 +247,7 @@ function SetupStep({ onFinished }: { onFinished: () => void }) {
         </Notice>
       ) : (
         <Notice tone="success" icon="unlock">
-          You are unlocked briefly as the administrator so you can configure FocusGuard now.
+          You are unlocked briefly as the administrator so you can configure MindGate now.
         </Notice>
       )}
 
@@ -385,7 +385,7 @@ function SetupStep({ onFinished }: { onFinished: () => void }) {
 
         {schedules.length === 0 ? (
           <p className="mt-3 rounded-xl border border-dashed border-slate-300 px-3 py-3 text-center text-xs text-slate-500 dark:border-white/10 dark:text-slate-400">
-            No sessions yet. Without one, FocusGuard stays in free time until you add a schedule.
+            No sessions yet. Without one, MindGate stays in free time until you add a schedule.
           </p>
         ) : (
           <ul className="mt-3 space-y-2">
@@ -460,7 +460,7 @@ export function Onboarding({ mode, onFinished }: { mode: ViewMode; onFinished: (
         <div className="flex items-center gap-2.5">
           <BrandMark size={34} />
           <div>
-            <p className="text-sm font-bold tracking-tight text-slate-900 dark:text-white">FocusGuard</p>
+            <p className="text-sm font-bold tracking-tight text-slate-900 dark:text-white">MindGate</p>
             <p className="text-[11px] text-slate-500 dark:text-slate-400">Local-first focus enforcement</p>
           </div>
         </div>
@@ -470,7 +470,7 @@ export function Onboarding({ mode, onFinished }: { mode: ViewMode; onFinished: (
             type="button"
             className="btn-icon h-8 w-8"
             onClick={() => void refresh()}
-            aria-label="Refresh FocusGuard"
+            aria-label="Refresh MindGate"
             title="Refresh"
           >
             <Icon name="refresh" size={15} />
@@ -493,7 +493,7 @@ export function Onboarding({ mode, onFinished }: { mode: ViewMode; onFinished: (
           </h1>
           <p className="mt-1.5 text-xs leading-relaxed text-slate-500 dark:text-slate-400 sm:text-sm">
             {step === 'password'
-              ? 'FocusGuard is enforced in this browser profile. Protected settings stay behind an administrator password so they cannot be changed on impulse.'
+              ? 'MindGate is enforced in this browser profile. Protected settings stay behind an administrator password so they cannot be changed on impulse.'
               : 'Choose the websites that distract you and add recurring focus sessions. You can refine everything later.'}
           </p>
           <div className="mt-5">

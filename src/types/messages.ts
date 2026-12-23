@@ -9,6 +9,7 @@ import type {
   DistractionTask,
   FreeTimePolicy,
   Holiday,
+  PomodoroSession,
   Schedule,
   ScheduleInput,
   TaskInput,
@@ -44,6 +45,10 @@ export interface RequestPayloads {
   POSTPONE_TASK: { id: string; reminderAt: string };
   START_BREAK: { durationMinutes: number };
   END_BREAK_EARLY: undefined;
+  START_POMODORO: { focusDurationMinutes: number; breakDurationMinutes: number };
+  PAUSE_POMODORO: undefined;
+  RESUME_POMODORO: undefined;
+  END_POMODORO: undefined;
   UPDATE_BREAK_POLICY: { breakPolicy: BreakPolicy };
   UPDATE_UNLOCK_DURATION: { seconds: number };
   SET_STRICT_MODE: { strictMode: boolean };
@@ -81,6 +86,10 @@ export interface ResponseData {
   POSTPONE_TASK: DistractionTask;
   START_BREAK: BreakSession;
   END_BREAK_EARLY: BreakSession;
+  START_POMODORO: PomodoroSession;
+  PAUSE_POMODORO: PomodoroSession;
+  RESUME_POMODORO: PomodoroSession;
+  END_POMODORO: PomodoroSession;
   UPDATE_BREAK_POLICY: BreakPolicy;
   UPDATE_UNLOCK_DURATION: { seconds: number };
   SET_STRICT_MODE: { strictMode: boolean };
@@ -113,6 +122,8 @@ export type ErrorCode =
   | 'BREAK_LIMIT_REACHED'
   | 'BREAK_ALREADY_ACTIVE'
   | 'NO_ACTIVE_RESTRICTIONS'
+  | 'POMODORO_ALREADY_ACTIVE'
+  | 'POMODORO_NOT_ACTIVE'
   | 'STORAGE_ERROR'
   | 'INTERNAL_ERROR';
 
@@ -152,6 +163,10 @@ export const REQUEST_TYPES: readonly RequestType[] = [
   'POSTPONE_TASK',
   'START_BREAK',
   'END_BREAK_EARLY',
+  'START_POMODORO',
+  'PAUSE_POMODORO',
+  'RESUME_POMODORO',
+  'END_POMODORO',
   'UPDATE_BREAK_POLICY',
   'UPDATE_UNLOCK_DURATION',
   'SET_STRICT_MODE',

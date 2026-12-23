@@ -116,6 +116,11 @@ export function makeSnapshot(overrides: Partial<AppSnapshot> = {}): AppSnapshot 
     tasks: [],
     breaks: [],
     holidays: [],
+    pomodoro: {
+      active: null,
+      history: [],
+      preferences: { focusMinutes: 25, breakMinutes: 5 },
+    },
     policy: {
       mode: 'free',
       reason: 'free-relaxed',
@@ -124,6 +129,7 @@ export function makeSnapshot(overrides: Partial<AppSnapshot> = {}): AppSnapshot 
       activeSchedule: null,
       activeSchedules: [],
       activeBreak: null,
+      activePomodoro: null,
       blockedDomains: [],
       allowedCategories: [],
     },

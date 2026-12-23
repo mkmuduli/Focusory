@@ -1,4 +1,4 @@
-/** Opens one of FocusGuard's own pages (dashboard, inbox) in a full browser tab. */
+/** Opens one of MindGate's own pages (dashboard, inbox) in a full browser tab. */
 export function openExtensionTab(section: 'dashboard' | 'tasks' | 'settings'): void {
   const url = chrome.runtime.getURL(`index.html?view=tab#${section}`);
   try {

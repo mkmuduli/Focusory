@@ -9,6 +9,7 @@ import type {
   DistractionTask,
   FreeTimePolicy,
   Holiday,
+  PomodoroSession,
   Schedule,
   ScheduleInput,
   TaskInput,
@@ -50,14 +51,14 @@ export async function sendRequest<T extends RequestType>(
   } catch {
     throw new FocusGuardApiError(
       'RUNTIME_ERROR',
-      'FocusGuard’s background service is unavailable. Close and reopen the extension.',
+      'MindGate’s background service is unavailable. Close and reopen the extension.',
     );
   }
   const response = raw as ResponseEnvelope<ResponseData[T]> | undefined;
   if (!response || typeof response !== 'object' || typeof response.ok !== 'boolean') {
     throw new FocusGuardApiError(
       'RUNTIME_ERROR',
-      'FocusGuard’s background service returned an unexpected response.',
+      'MindGate’s background service returned an unexpected response.',
     );
   }
   if (!response.ok) {
@@ -109,6 +110,12 @@ export const api = {
   startBreak: (durationMinutes: number): Promise<BreakSession> =>
     sendRequest('START_BREAK', { durationMinutes }),
   endBreakEarly: (): Promise<BreakSession> => sendRequest('END_BREAK_EARLY'),
+
+  startPomodoro: (focusDurationMinutes: number, breakDurationMinutes: number): Promise<PomodoroSession> =>
+    sendRequest('START_POMODORO', { focusDurationMinutes, breakDurationMinutes }),
+  pausePomodoro: (): Promise<PomodoroSession> => sendRequest('PAUSE_POMODORO'),
+  resumePomodoro: (): Promise<PomodoroSession> => sendRequest('RESUME_POMODORO'),
+  endPomodoro: (): Promise<PomodoroSession> => sendRequest('END_POMODORO'),
   updateBreakPolicy: (breakPolicy: BreakPolicy): Promise<BreakPolicy> =>
     sendRequest('UPDATE_BREAK_POLICY', { breakPolicy }),
 

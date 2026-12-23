@@ -1,8 +1,8 @@
 {
-  "name": "focusguard",
+  "name": "mindgate",
   "private": true,
   "version": "1.0.0",
-  "description": "FocusGuard — a local-first productivity enforcement browser extension for Brave and Chromium.",
+  "description": "MindGate — Focus on your goals. Not on your distractions. A privacy-first productivity browser extension.",
   "type": "module",
   "scripts": {
     "dev": "vite build --watch --mode development",

@@ -139,7 +139,7 @@ export function RefreshButton() {
       type="button"
       className="btn-icon h-8 w-8"
       onClick={() => void refresh()}
-      aria-label="Refresh FocusGuard"
+      aria-label="Refresh MindGate"
       title="Refresh"
       disabled={refreshing}
     >

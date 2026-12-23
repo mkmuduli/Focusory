@@ -147,7 +147,7 @@ export function SettingsPage() {
     <div className="space-y-4">
       <PageHeader
         title="Settings"
-        subtitle="Administrator access, policies, appearance, and how FocusGuard protects your data."
+        subtitle="Administrator access, policies, appearance, and how MindGate protects your data."
       />
 
       <section className="surface space-y-3 p-3.5" aria-label="Administrator access">
@@ -192,7 +192,7 @@ export function SettingsPage() {
           <div>
             <h2 className="section-title">Protection policy</h2>
             <p className="mt-0.5 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
-              These rules decide how strictly FocusGuard holds the line. Changing them needs the admin password.
+              These rules decide how strictly MindGate holds the line. Changing them needs the admin password.
             </p>
           </div>
           <ProtectedBadge />
@@ -328,16 +328,16 @@ export function SettingsPage() {
         </Button>
       </section>
 
-      <section className="surface space-y-3 p-3.5" aria-label="About FocusGuard">
+      <section className="surface space-y-3 p-3.5" aria-label="About MindGate">
         <div>
-          <h2 className="section-title">About FocusGuard</h2>
+          <h2 className="section-title">About MindGate</h2>
           <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
             Version 1.0.0 · Manifest V3 · Local time zone: {snapshot.settings.timezone}
           </p>
         </div>
         <Notice tone="warning" icon="alert">
           <p>
-            <strong className="font-semibold">FocusGuard is a commitment device, not an operating-system security
+            <strong className="font-semibold">MindGate is a commitment device, not an operating-system security
             boundary.</strong>{' '}
             Anyone with access to this browser profile, its developer tools, or the extension’s files can disable
             or remove the extension, edit its local storage, or uninstall it. The admin password stops casual,
@@ -355,7 +355,7 @@ export function SettingsPage() {
           </li>
           <li className="flex items-start gap-2">
             <Icon name="chart" size={13} className="mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-300" />
-            <span>Blocked attempts are counts of prevented visits, not time wasted. Learning time in analytics is scheduled protected time that has elapsed; FocusGuard cannot measure attention, effort, or learning quality.</span>
+            <span>Blocked attempts are counts of prevented visits, not time wasted. Learning time in analytics is scheduled protected time that has elapsed; MindGate cannot measure attention, effort, or learning quality.</span>
           </li>
           <li className="flex items-start gap-2">
             <Icon name="bell" size={13} className="mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-300" />

@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "FocusGuard",
-  "short_name": "FocusGuard",
+  "name": "MindGate",
+  "short_name": "MindGate",
   "version": "1.0.0",
-  "description": "Local-first focus enforcement: block distracting sites on schedule, capture distractions, take intentional breaks, and review your progress. No account, no backend.",
+  "description": "MindGate — Focus on your goals. Not on your distractions. A privacy-first productivity extension that works locally, with no account or backend.",
   "minimum_chrome_version": "120",
   "icons": {
     "16": "icons/icon16.png",
@@ -12,7 +12,7 @@
     "128": "icons/icon128.png"
   },
   "action": {
-    "default_title": "FocusGuard",
+    "default_title": "MindGate",
     "default_popup": "index.html",
     "default_icon": {
       "16": "icons/icon16.png",

@@ -10,6 +10,7 @@ import type { BlockedContext, PolicyResult, Schedule } from '../types';
 import { errorMessage } from '../utils/errors';
 import { openExtensionTab } from './openTab';
 import { TaskCaptureForm } from './TaskCaptureForm';
+import { APP_NAME } from '../config/brand';
 
 type LoadState =
   | { status: 'loading' }
@@ -26,6 +27,8 @@ function describeBlockReason(context: BlockedContext): string {
       return context.scheduleName
         ? `“${context.scheduleName}” is a job-search window, so only job-search sites are open. This one is not on that list.`
         : 'A job-search window is open, so only job-search sites are available. This one is not on that list.';
+    case 'pomodoro-focus':
+      return 'Your Pomodoro focus session is in progress. Sites you chose to restrict stay blocked until the focus timer ends and your break begins.';
     case 'free-strict':
       return 'Strict free-time mode is on, so your restricted sites stay blocked even outside scheduled sessions.';
     case 'break':
@@ -63,6 +66,7 @@ function badgePolicyForContext(context: BlockedContext): PolicyResult {
     activeSchedule: syntheticSchedule,
     activeSchedules: [],
     activeBreak: context.activeBreak,
+    activePomodoro: null,
     blockedDomains: [],
     allowedCategories: [],
   };
@@ -74,7 +78,7 @@ function BrandHeader() {
       <div className="flex items-center gap-2.5">
         <BrandMark size={32} />
         <div className="leading-tight">
-          <p className="text-sm font-bold tracking-tight text-slate-900 dark:text-white">FocusGuard</p>
+          <p className="text-sm font-bold tracking-tight text-slate-900 dark:text-white">{APP_NAME}</p>
           <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">
             Focus protection
           </p>
@@ -86,7 +90,7 @@ function BrandHeader() {
         onClick={() => openExtensionTab('settings')}
         icon={<Icon name="settings" size={14} />}
       >
-        FocusGuard
+        {APP_NAME}
       </Button>
     </header>
   );
@@ -99,7 +103,7 @@ function Frame({ children }: { children: ReactNode }) {
         <BrandHeader />
         <main className="flex flex-1 flex-col justify-center py-8">{children}</main>
         <footer className="border-t border-slate-200/70 pt-4 text-[11px] leading-relaxed text-slate-500 dark:border-white/[0.06] dark:text-slate-400">
-          FocusGuard runs entirely in your browser. Blocked attempts are counted on this device, never uploaded.
+          MindGate runs entirely in your browser. Blocked attempts are counted on this device, never uploaded.
         </footer>
       </div>
     </div>
@@ -156,7 +160,7 @@ export function BlockedPage() {
             Checking your focus rules…
           </p>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            This page stays on FocusGuard while your policy is evaluated.
+            This page stays on MindGate while your policy is evaluated.
           </p>
         </div>
       </Frame>
@@ -177,7 +181,7 @@ export function BlockedPage() {
             {state.message}
           </p>
           <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-            This tab does not link back to the site you tried to open. Try again, or open FocusGuard settings if the
+            This tab does not link back to the site you tried to open. Try again, or open MindGate settings if the
             problem continues.
           </p>
           <div className="mt-5 flex flex-col justify-center gap-2 sm:flex-row">
@@ -189,7 +193,7 @@ export function BlockedPage() {
               onClick={() => openExtensionTab('settings')}
               icon={<Icon name="settings" size={15} />}
             >
-              Open FocusGuard
+              Open MindGate
             </Button>
           </div>
         </div>
@@ -225,7 +229,7 @@ export function BlockedPage() {
               onClick={() => openExtensionTab('dashboard')}
               icon={<Icon name="shield" size={15} />}
             >
-              Open FocusGuard
+              Open MindGate
             </Button>
           </div>
         </div>
@@ -275,7 +279,7 @@ export function BlockedPage() {
         <TaskCaptureForm context={context} attemptedUrl={attemptedUrl} schedules={schedules} />
 
         <p className="px-1 text-center text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
-          Blocking is enforced by FocusGuard at the browser level. Opening FocusGuard settings requires your admin
+          Blocking is enforced by MindGate at the browser level. Opening MindGate settings requires your admin
           password for any change.
         </p>
       </div>

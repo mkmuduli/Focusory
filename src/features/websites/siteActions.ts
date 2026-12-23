@@ -8,7 +8,7 @@ export type AddWebsitesResult =
   | { status: 'permission-denied' };
 
 /**
- * Adds websites to FocusGuard. Validation/normalization and the optional
+ * Adds websites to MindGate. Validation/normalization and the optional
  * host-permission request happen synchronously inside the caller's user
  * gesture, because Chromium only shows permission prompts during user
  * activation. Nothing is written until browser access is granted.

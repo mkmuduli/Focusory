@@ -1,6 +1,10 @@
-# FocusGuard
+# MindGate
 
-A local-first productivity enforcement extension for Brave and other Chromium browsers. FocusGuard blocks distracting websites during the focus sessions you define, pauses restrictions for limited breaks and planned holidays, captures the distractions you were about to chase so you can handle them later, and shows you honest numbers about how your time was structured.
+**Focus on your goals. Not on your distractions.**
+
+MindGate is a privacy-first productivity browser extension. Schedules, tasks, browsing restriction events and productivity summaries stay in the browser profile's local extension storage; there is no account or backend.
+
+A local-first productivity enforcement extension for Brave and other Chromium browsers. MindGate blocks distracting websites during the focus sessions you define, pauses restrictions for limited breaks and planned holidays, captures the distractions you were about to chase so you can handle them later, and shows you honest numbers about how your time was structured.
 
 No account. No backend. No analytics service. No network requests of its own. Everything lives in your browser profile's extension storage.
 
@@ -34,20 +38,21 @@ No account. No backend. No analytics service. No network requests of its own. Ev
 
 ## 1. Overview
 
-FocusGuard is a Manifest V3 browser extension built around a single, central policy evaluator. Every part of the extension — blocking rules, the toolbar badge, the blocked page, notifications, the dashboard, and analytics — asks that evaluator what the current policy is, so the different screens cannot drift apart.
+MindGate is a Manifest V3 browser extension built around a single, central policy evaluator. Every part of the extension — blocking rules, the toolbar badge, the blocked page, notifications, the dashboard, and analytics — asks that evaluator what the current policy is, so the different screens cannot drift apart.
 
-At any moment FocusGuard is in one of four modes:
+At any moment MindGate applies this policy priority:
 
 | Priority | Mode | What happens to configured websites |
 | --- | --- | --- |
 | 1 | **Holiday** (today is a declared holiday) | All recurring restrictions are suspended. Nothing is blocked, and job-search window notifications are suppressed. |
 | 2 | **Break** (a break is active) | All restrictions are paused until the break expires or is ended. |
-| 3 | **Schedule** (a learning or job-search session is active) | A **learning** session blocks every enabled website. A **job-search** session blocks every enabled website *except* those in the `job-search` category. |
-| 4 | **Free time** | With the default **relaxed** policy, nothing is blocked. With the **strict** free-time policy, every enabled website stays blocked. |
+| 3 | **Pomodoro focus session** | Every enabled website is blocked until focus time ends and its automatic break begins. |
+| 4 | **Schedule** (a learning or job-search session is active) | A **learning** session blocks every enabled website. A **job-search** session blocks every enabled website *except* those in the `job-search` category. |
+| 5 | **Free time** | With the default **relaxed** policy, nothing is blocked. With the **strict** free-time policy, every enabled website stays blocked. |
 
 The rules behind that ordering live in `src/services/policy.service.ts` and are covered by unit and runtime integration tests.
 
-The main enforcement mechanism is `declarativeNetRequest` (DNR), not JavaScript-only redirects. FocusGuard installs dynamic rules that redirect top-level navigations to an extension-owned blocked page. A `webNavigation` listener and open-tab checks act only as a fallback for navigations that slip through during a rule transition.
+The main enforcement mechanism is `declarativeNetRequest` (DNR), not JavaScript-only redirects. MindGate installs dynamic rules that redirect top-level navigations to an extension-owned blocked page. A `webNavigation` listener and open-tab checks act only as a fallback for navigations that slip through during a rule transition.
 
 ---
 
@@ -59,7 +64,8 @@ The main enforcement mechanism is `declarativeNetRequest` (DNR), not JavaScript-
 - **Protected operations with a timed unlock session** — removing or changing sites, editing schedules, break policy, holidays, password changes, strict mode, free-time policy, and resets need an active unlock session. Unlocking lasts 60 seconds by default (configurable 15–600 s). The background runtime checks the session on every protected mutation, not just in the UI.
 - **Blocked page with distraction capture** — the page says “Not right now. It's time to learn.”, names the attempted site, and offers a single-field capture form with optional details. Saving keeps the site blocked. The page contains no link back to the blocked site.
 - **Task inbox** — pending/completed counts, category summary, search, status tabs, filters (category, website, created date range, sort), edit, complete/reopen, postpone reminder, delete. Tasks never require an administrator password.
-- **Local reminders and job-search window notifications** — opt-in reminders send one local notification per reminder time; notifications show counts and categories, never task titles, and clicking one opens FocusGuard's task inbox — never the distracting website.
+- **Pomodoro focus timer** — choose preset or custom focus and break durations, start/pause/resume/end from the popup, and transition to breaks using timestamp-based alarms. Sessions survive popup closure and browser restart.
+- **Local reminders and job-search window notifications** — opt-in reminders send one local notification per reminder time; notifications show counts and categories, never task titles, and clicking one opens MindGate's task inbox — never the distracting website.
 - **Limited breaks** — configurable durations (default 5, 10, 15, 30 minutes) and a daily limit (default 2). Breaks can only be started while restrictions are actually active. In strict mode a break cannot be ended early.
 - **Holiday calendar** — declare future or today's local dates as holidays with an optional reason. Schedules resume automatically the next day. Past dates are rejected; duplicates conflict.
 - **Dashboard and analytics** — today's status, upcoming windows, break allowance, pending captures, and range-based charts (daily/weekly blocked attempts, scheduled learning minutes vs. actual break minutes, task throughput, top blocked sites and categories) built with Recharts, loaded on demand.
@@ -106,7 +112,7 @@ The visual language uses green for productive/learning states, red for blocked/r
 ### 5.1 Source layout
 
 ```text
-FocusGuard/
+MindGate/
 ├── public/
 │   ├── manifest.json          # MV3 manifest (copied verbatim to dist/)
 │   └── icons/                 # Generated PNG icons (16/32/48/128)
@@ -231,7 +237,7 @@ npm run test:e2e       # headless Brave smoke test against dist/ (run `npm run b
 npm run icons          # regenerate public/icons/*.png from the dependency-free script
 ```
 
-`npm run dev` is a watch-mode build, not a dev server with hot reloading: extensions load built files, so after a rebuild click the reload icon for FocusGuard on `brave://extensions` (or reopen the popup/tab).
+`npm run dev` is a watch-mode build, not a dev server with hot reloading: extensions load built files, so after a rebuild click the reload icon for MindGate on `brave://extensions` (or reopen the popup/tab).
 
 Overrides for the e2e script:
 
@@ -247,8 +253,8 @@ BRAVE_PATH="/path/to/brave" npm run test:e2e
 2. Open `brave://extensions` in Brave.
 3. Turn on **Developer mode** (top-right toggle).
 4. Click **Load unpacked** and select the `dist` folder.
-5. FocusGuard opens its onboarding tab automatically. Pin the extension from Brave's extensions menu so the toolbar badge and popup are easy to reach.
-6. After rebuilding, return to `brave://extensions` and click **Reload** on the FocusGuard card. If you load the extension for the very first time after reinstalling, re-check that optional site access is still listed under the extension's details.
+5. MindGate opens its onboarding tab automatically. Pin the extension from Brave's extensions menu so the toolbar badge and popup are easy to reach.
+6. After rebuilding, return to `brave://extensions` and click **Reload** on the MindGate card. If you load the extension for the very first time after reinstalling, re-check that optional site access is still listed under the extension's details.
 
 Alternative Chromium browsers can load the same `dist/` folder via `chrome://extensions` in developer mode. The manifest declares `minimum_chrome_version: "120"`.
 
@@ -270,7 +276,7 @@ dist/
 
 Onboarding has two steps:
 
-1. **Protect your focus rules** — create the administrator password and confirm it. A warning explains that there is no recovery. When you continue, FocusGuard stores only a salted hash and unlocks the administrator session briefly (for the configured unlock duration, 60 seconds by default) so you can configure the extension.
+1. **Protect your focus rules** — create the administrator password and confirm it. A warning explains that there is no recovery. When you continue, MindGate stores only a salted hash and unlocks the administrator session briefly (for the configured unlock duration, 60 seconds by default) so you can configure the extension.
 2. **Set up your first restrictions** — optionally add suggested distraction sites (selecting them triggers Brave's per-site host-permission prompt) and add a first focus session. Both can be skipped and done later. **Finish setup** marks onboarding complete and opens the dashboard.
 
 ### What the password protects
@@ -297,7 +303,7 @@ Onboarding has two steps:
 
 ### No recovery
 
-There is no password recovery, reset code, or backdoor, because there is no server and no account. If the administrator password is lost, protected settings cannot be changed through the UI. The only ways out are to find the password or to remove the extension and its local data (which deletes everything FocusGuard stored). Choose a memorable passphrase and consider having a trusted person set it, as the onboarding copy suggests.
+There is no password recovery, reset code, or backdoor, because there is no server and no account. If the administrator password is lost, protected settings cannot be changed through the UI. The only ways out are to find the password or to remove the extension and its local data (which deletes everything MindGate stored). Choose a memorable passphrase and consider having a trusted person set it, as the onboarding copy suggests.
 
 ---
 
@@ -312,16 +318,16 @@ There is no password recovery, reset code, or backdoor, because there is no serv
 
 ### The host-permission prompt
 
-FocusGuard declares no `host_permissions`. Instead it declares `optional_host_permissions: ["*://*/*"]` and requests only the specific origins you add:
+MindGate declares no `host_permissions`. Instead it declares `optional_host_permissions: ["*://*/*"]` and requests only the specific origins you add:
 
 - When you click **Add selected** or the add-website button, the click handler calls `chrome.permissions.request({ origins: [...] })` synchronously inside the user gesture — Chromium only shows optional-permission prompts during user activation.
 - If you deny or dismiss the prompt, nothing is added.
 - If you grant it, the runtime records the website and builds DNR rules for it once it becomes blocked according to the policy.
 - Removing a website releases its host permission. For IP addresses the pattern is `*://<ip>/*`; for domains it is `*://*.<domain>/*`.
 
-Without host access, Chromium will not let an extension redirect that site's navigations. If access is later revoked (for example from Brave's extension details or site settings), FocusGuard re-reconciles: the site's rule is dropped and the domain appears in `unprotectedDomains`, with a visible warning on the Websites screen and dashboard. Re-adding access or re-adding the site restores blocking.
+Without host access, Chromium will not let an extension redirect that site's navigations. If access is later revoked (for example from Brave's extension details or site settings), MindGate re-reconciles: the site's rule is dropped and the domain appears in `unprotectedDomains`, with a visible warning on the Websites screen and dashboard. Re-adding access or re-adding the site restores blocking.
 
-Host permissions do not let FocusGuard read page contents; they are used to request DNR redirects for top-level navigations and to release the permission on removal.
+Host permissions do not let MindGate read page contents; they are used to request DNR redirects for top-level navigations and to release the permission on removal.
 
 ### Categories and what they mean
 
@@ -346,7 +352,7 @@ The default task category offered on the blocked page follows the site's categor
 - **No overlaps:** enabled sessions may not overlap in time (including overnight spill-over and touching conditions). Overlapping input fails with `CONFLICT` and field `time`. Disabled sessions do not block scheduling changes but are still validated for shape.
 - **Paused sessions** stay in the list but do not affect policy. Pausing/resuming, editing, deleting, and creating sessions are all protected operations.
 - A transition alarm is scheduled at the next session start or end so the mode flips promptly even if no other event occurs; the minute tick and the 30-second view poll are safety nets.
-- When a job-search window starts and you have pending captured tasks, FocusGuard sends one local notification (with counts and categories, not titles) per session occurrence. It never opens a website. Holidays suppress this notification.
+- When a job-search window starts and you have pending captured tasks, MindGate sends one local notification (with counts and categories, not titles) per session occurrence. It never opens a website. Holidays suppress this notification.
 
 Timezone caveat: schedules use the device clock and local timezone. Travelling across timezones or changing the system timezone shifts when sessions occur; edit schedules if that matters. See [Security model and limitations](#18-security-model-and-limitations) for clock-tampering caveats.
 
@@ -367,7 +373,7 @@ When a blocked navigation is redirected, the page shows:
 
 After saving, the form is replaced by a confirmation (“Saved to your distraction inbox”) that states the site stays blocked and, if a reminder was set, that the notification will never open the site. **Open task inbox** opens the extension's inbox in a tab; returning to focus simply closes the attempt. The page is a dead end, not a detour.
 
-If the policy changed before the page loaded, or the blocked page is opened directly without a valid attempted URL, it shows a neutral state instead of pretending the site is blocked. If the runtime cannot be reached, it shows an error with **Try again** and **Open FocusGuard**, and still no bypass link.
+If the policy changed before the page loaded, or the blocked page is opened directly without a valid attempted URL, it shows a neutral state instead of pretending the site is blocked. If the runtime cannot be reached, it shows an error with **Try again** and **Open MindGate**, and still no bypass link.
 
 Blocked attempts are recorded by the runtime when the blocked page loads (deduplicated within 3 seconds for the same domain and URL). Capture does not unblock anything; all blocking behavior is re-derived from the policy.
 
@@ -377,13 +383,13 @@ Blocked attempts are recorded by the runtime when the blocked page loads (dedupl
 - Status tabs: Pending (default), Completed, All.
 - Search across title, notes, and website; expandable filters for category, website, created-from/created-to dates, and sort order (priority then reminder then newest, reminder time, or newest first). Active filter count is shown, with a Clear filters / Reset action.
 - Per-task actions: complete/reopen (circle button), **Postpone** (new reminder time; one local notification), **Edit** (full task form), **Delete** (confirmation dialog). None of these require the administrator password or affect website blocking.
-- A task's “Open …” link opens the original URL in a new tab. If that site is restricted at that moment, FocusGuard blocks it again — the link is a convenience, not a bypass.
+- A task's “Open …” link opens the original URL in a new tab. If that site is restricted at that moment, MindGate blocks it again — the link is a convenience, not a bypass.
 
 ### Reminders and notifications
 
 - A reminder is a local browser notification delivered when a pending task's `reminderAt` is due. Each reminder fires once; completing or deleting a task cancels its pending reminder; postponing sets a fresh reminder.
-- Reminder notifications aggregate due tasks and show only counts and category names, never task titles. Clicking a notification focuses or opens FocusGuard's task inbox.
-- Notifications are only delivered while Brave is running and FocusGuard's alarm can wake the service worker. If the browser was closed at the due time, delivery happens at the next opportunity; the task list always shows the true reminder state.
+- Reminder notifications aggregate due tasks and show only counts and category names, never task titles. Clicking a notification focuses or opens MindGate's task inbox.
+- Notifications are only delivered while Brave is running and MindGate's alarm can wake the service worker. If the browser was closed at the due time, delivery happens at the next opportunity; the task list always shows the true reminder state.
 - Capturing a task **never** unlocks a site, and no reminder ever opens a distracting site automatically.
 
 ---
@@ -439,18 +445,18 @@ The charts are rendered with Recharts in a lazily loaded chunk (`AnalyticsPage-*
 | `alarms` | Wake the service worker for mode transitions (session start/end, break expiry, midnight), periodic reconciliation, task reminders, job-search window notifications, and admin session expiry. |
 | `notifications` | Deliver opt-in local task reminders and job-search window notifications. |
 | `webNavigation` | Defense-in-depth fallback: detect top-level navigations that committed despite DNR (for example during a rule transition or BFCache restore) and redirect them. |
-| `tabs` | Enforce policy on tabs that are already open when a session or break starts/ends (update restricted tabs to the blocked page, focus/open FocusGuard's own task tab on notification click). |
-| `optional_host_permissions: ["*://*/*"]` | Lets FocusGuard request access for one specific site at a time when you add it. No host access is granted at install time and no broad host permission is declared. Removing a site releases its permission. |
+| `tabs` | Enforce policy on tabs that are already open when a session or break starts/ends (update restricted tabs to the blocked page, focus/open MindGate's own task tab on notification click). |
+| `optional_host_permissions: ["*://*/*"]` | Lets MindGate request access for one specific site at a time when you add it. No host access is granted at install time and no broad host permission is declared. Removing a site releases its permission. |
 | `web_accessible_resources: blocked.html` (matches `<all_urls>`) | The DNR redirect target must be web-accessible so a navigation from any site can land on it. Only the blocked page is exposed — no scripts, styles, or other resources. |
 | `action` popup, `background.service_worker` (module), icons | Standard MV3 extension entry points and toolbar UI. |
 
-There is no `host_permissions`, no `content_scripts`, no `scripting` permission, no `cookies`, no `history`, no `bookmarks`, no `downloads`, no `management`, no `webRequest`, and no remote code. FocusGuard does not inject scripts into web pages and does not read page content.
+There is no `host_permissions`, no `content_scripts`, no `scripting` permission, no `cookies`, no `history`, no `bookmarks`, no `downloads`, no `management`, no `webRequest`, and no remote code. MindGate does not inject scripts into web pages and does not read page content.
 
 ---
 
 ## 17. Privacy and local data
 
-- **Nothing leaves your device.** FocusGuard makes no network requests of its own: no telemetry, no sync, no update pings, no remote config, no accounts. The only network traffic is the browsing you do yourself.
+- **Nothing leaves your device.** MindGate makes no network requests of its own: no telemetry, no sync, no update pings, no remote config, no accounts. The only network traffic is the browsing you do yourself.
 - **What is stored locally (`focusguard:state`):** administrator password hash/salt/algorithm/iterations, unlock duration, strict mode, free-time policy, break policy, schedule definitions, configured websites, captured tasks (titles, notes, website, original link, category, priority, reminder timestamps), break sessions, declared holidays, blocked attempts (domain, attempted URL, timestamp, category), and UI metadata (theme, onboarding flag, notification dedupe keys, storage recovery timestamp). The admin unlock session is kept separately in `chrome.storage.session`.
 - **Plaintext, not encrypted.** The store is protected only by your OS account and browser profile. Tasks and attempted URLs are stored as plain text. Do not capture secrets in task notes.
 - **Notifications are discreet:** they report counts and category names, not task titles. Your OS notification settings still control whether notification contents appear on a lock screen.
@@ -461,9 +467,9 @@ There is no `host_permissions`, no `content_scripts`, no `scripting` permission,
 
 ## 18. Security model and limitations
 
-FocusGuard is an **accountability and friction tool enforced at the browser-extension level**. It is designed to make impulsive unblocking awkward and to keep honest promises visible. It is not an OS-level, tamper-proof parental-control or endpoint-security product. Read this section before relying on it.
+MindGate is an **accountability and friction tool enforced at the browser-extension level**. It is designed to make impulsive unblocking awkward and to keep honest promises visible. It is not an OS-level, tamper-proof parental-control or endpoint-security product. Read this section before relying on it.
 
-### What FocusGuard is designed to withstand
+### What MindGate is designed to withstand
 
 - Impulsive changes through the UI: protected actions require the administrator password, verified in the background runtime, with short unlock sessions.
 - Service-worker suspension and browser restarts: all state and auth survive in storage; alarms and events re-reconcile rules.
@@ -473,18 +479,18 @@ FocusGuard is an **accountability and friction tool enforced at the browser-exte
 
 ### Limitations you should know about
 
-1. **You (or anyone with access to the browser profile) can disable or remove the extension.** `brave://extensions` allows turning FocusGuard off or uninstalling it, which removes all restrictions immediately. A determined user can also open another browser, another profile, a private window where the extension is not enabled, or another device. FocusGuard does not and cannot prevent that. If you need stronger enforcement, combine it with OS-level controls, device administration, or a trusted person holding the administrator password and browser management rights.
+1. **You (or anyone with access to the browser profile) can disable or remove the extension.** `brave://extensions` allows turning MindGate off or uninstalling it, which removes all restrictions immediately. A determined user can also open another browser, another profile, a private window where the extension is not enabled, or another device. MindGate does not and cannot prevent that. If you need stronger enforcement, combine it with OS-level controls, device administration, or a trusted person holding the administrator password and browser management rights.
 2. **The local store is editable with developer tools.** Anyone with access to the browser profile's extension storage (via extension DevTools or the profile files) can edit `chrome.storage.local`: adding holidays, clearing attempts, changing settings, replacing the password hash, or deleting data. The hash is not a cryptographic integrity seal over the rest of the state. There is no server to attest time or state.
 3. **The device clock and timezone drive schedules.** Changing the system clock forward past a session or declaring a holiday under false pretenses can open access. Those actions are logged only insofar as they change local state; there is no independent time authority.
-4. **Blocking requires per-site host permission.** DNR cannot redirect a site FocusGuard does not have host access to. If a permission is denied initially or revoked later, the site is not blocked; FocusGuard shows it as unprotected but cannot enforce it. Re-granting access fixes it.
+4. **Blocking requires per-site host permission.** DNR cannot redirect a site MindGate does not have host access to. If a permission is denied initially or revoked later, the site is not blocked; MindGate shows it as unprotected but cannot enforce it. Re-granting access fixes it.
 5. **DNR rules only cover `http`/`https` top-level navigations (`main_frame`) of configured domains and their subdomains.** They do not block subresources, embedded iframes, native applications, browser-internal pages, or content already loaded and cached/playing. Open-tab enforcement and the navigation fallback are JavaScript defense-in-depth and only run while the service worker can wake; DNR remains the primary mechanism. Very short transitions can leave a brief window in which a tab opened at the exact boundary is caught by the fallback rather than DNR.
 6. **No password recovery is deliberate.** A forgotten password cannot be recovered by design. Removing the extension and its local data is the only reset, and it erases tasks, history, and settings too.
 7. **Offline guessing of the hash is possible if the profile data is copied.** PBKDF2 with 600,000 iterations and a 16-byte salt makes guessing slower, but a weak passphrase can still be cracked offline. Use a strong, unique passphrase.
 8. **Local data is not encrypted at rest.** Task notes, original URLs, and blocked-attempt history are plaintext in browser storage. Anyone with filesystem access to the profile can read them.
 9. **Analytics measure time, not attention.** “Learning minutes” are elapsed scheduled learning time excluding holidays; they do not prove you studied, focused, or learned anything. Blocked attempts count visits that hit the blocked page and may undercount attempts that never loaded it.
 10. **No cross-device sync or backup.** Rules, schedules, holidays, tasks, and history are per browser profile. Reinstalling or switching profiles starts fresh.
-11. **Notifications depend on Brave and your OS.** Reminders and job-search window alerts are delivered only while Brave is running and allowed to notify; FocusGuard never opens a site automatically, even on notification click (it opens its own task inbox).
-12. **The blocked page is web-accessible.** Any site can navigate a tab to `blocked.html` (with arbitrary query text). FocusGuard handles this safely — the page asks the runtime for the real context, and unblocked or invalid attempts get a neutral state with no automatic redirect — but it is not a private, secret URL.
+11. **Notifications depend on Brave and your OS.** Reminders and job-search window alerts are delivered only while Brave is running and allowed to notify; MindGate never opens a site automatically, even on notification click (it opens its own task inbox).
+12. **The blocked page is web-accessible.** Any site can navigate a tab to `blocked.html` (with arbitrary query text). MindGate handles this safely — the page asks the runtime for the real context, and unblocked or invalid attempts get a neutral state with no automatic redirect — but it is not a private, secret URL.
 13. **Task “Open…” links can reach restricted sites.** The link opens the original URL in a new tab. If the site is restricted at that moment it is blocked again; if it is not restricted (for example during a break or after a session), it opens. This is intended behavior, not a leak.
 
 ---
@@ -493,7 +499,7 @@ FocusGuard is an **accountability and friction tool enforced at the browser-exte
 
 **The extension won't load in Brave**
 - Make sure you ran `npm run build` and selected the `dist/` folder (the one containing `manifest.json`), not the repository root.
-- Check the error shown on the FocusGuard card at `brave://extensions`. Brave must be version 120 or newer (`minimum_chrome_version`).
+- Check the error shown on the MindGate card at `brave://extensions`. Brave must be version 120 or newer (`minimum_chrome_version`).
 - If an old build is loaded, click **Reload** on the extension card after rebuilding.
 
 **A site isn't blocked during a learning session**
@@ -502,16 +508,16 @@ FocusGuard is an **accountability and friction tool enforced at the browser-exte
 - Confirm the session is actually active at the current local time and not paused, and that today is not a declared holiday or an active break. The dashboard and toolbar badge show the current mode.
 - DNR blocks the site's domain and subdomains (for `example.com`, `www.example.com` is covered; `example.co.uk` is not). If you added the wrong domain, remove it and add the correct one.
 - A site already open before the session started is redirected by open-tab enforcement; if it survives, reload that tab once. Subresources and embeds inside another unblocked page are not top-level navigations and are not blocked by DNR.
-- Other browsers/profiles/private windows where FocusGuard is not installed or enabled are unaffected.
+- Other browsers/profiles/private windows where MindGate is not installed or enabled are unaffected.
 
 **Clicking Add website does nothing, or nothing is added**
-- The optional host-permission prompt must appear from a direct click. If it is dismissed or denied, FocusGuard adds nothing by design. Click again and choose **Allow**.
+- The optional host-permission prompt must appear from a direct click. If it is dismissed or denied, MindGate adds nothing by design. Click again and choose **Allow**.
 - Sites with invalid input (wildcards, credentials, IPv6, public suffixes, non-http(s) schemes) are rejected with an inline message. Use a plain domain like `example.com` or a full `https://` URL.
 
 **I forgot the administrator password**
 - There is no recovery. Protected settings (removing/changing sites, schedules, holidays, break policy, strict mode, free-time policy, unlock duration, password) stay locked. You can still view the dashboard/tasks/analytics, manage tasks, add websites, take eligible breaks, and toggle the theme.
 - If you were already unlocked, you can change the password from **Settings** before the session expires.
-- Otherwise the only reset is to remove FocusGuard in `brave://extensions` and load it again, which deletes all local FocusGuard data.
+- Otherwise the only reset is to remove MindGate in `brave://extensions` and load it again, which deletes all local MindGate data.
 
 **Password dialog says the background service is unavailable**
 - The MV3 service worker may be starting up or was reloaded. Retry once; if it persists, reload the extension on `brave://extensions` or reopen the popup/tab. No data is lost by reloading.
@@ -527,9 +533,9 @@ FocusGuard is an **accountability and friction tool enforced at the browser-exte
 
 **A reminder or job-search notification didn't appear**
 - Brave must be running and allowed to show notifications by your OS. Reminders fire once when due; completed tasks and tasks without a reminder are skipped. Use **Postpone** to set a new reminder time.
-- If FocusGuard's worker was suspended, the alarm wakes it; if Brave was closed, delivery happens when it next runs and the inbox shows the reminder state.
+- If MindGate's worker was suspended, the alarm wakes it; if Brave was closed, delivery happens when it next runs and the inbox shows the reminder state.
 - Job-search window notifications are sent only when the window starts, only if pending tasks exist, and never on holidays.
-- Notification clicks open FocusGuard's task inbox, never the site from the task.
+- Notification clicks open MindGate's task inbox, never the site from the task.
 
 **The blocked page shows “We couldn’t load this page”**
 - The runtime could not be reached to evaluate the policy. Click **Try again**. If it persists, reload the extension. The page deliberately shows no link back to the site in this state.
@@ -538,14 +544,14 @@ FocusGuard is an **accountability and friction tool enforced at the browser-exte
 - The policy changed between the redirect and the page load (session ended, break started, holiday applies), or the page was opened directly without a valid attempted URL. While that is true, restrictions are not supposed to apply, so a continue link is offered only for a valid `http(s)` attempted URL.
 
 **Storage recovery**
-- If the stored state was corrupt, FocusGuard saved a copy under `focusguard:corrupt-backup:<timestamp>` in `chrome.storage.local`, started with default state, and shows a storage-recovered notice on the Dashboard. Inspect the backup via the extension's service-worker DevTools console:
+- If the stored state was corrupt, MindGate saved a copy under `focusguard:corrupt-backup:<timestamp>` in `chrome.storage.local`, started with default state, and shows a storage-recovered notice on the Dashboard. Inspect the backup via the extension's service-worker DevTools console:
   ```js
   await chrome.storage.local.get(null)
   ```
-- If storage was written by a newer FocusGuard version (`schemaVersion` greater than 1), the extension refuses to overwrite it and surfaces `STORAGE_ERROR`. Upgrade the extension rather than downgrading.
+- If storage was written by a newer MindGate version (`schemaVersion` greater than 1), the extension refuses to overwrite it and surfaces `STORAGE_ERROR`. Upgrade the extension rather than downgrading.
 
 **Analytics look empty or different from expectations**
-- Blocked attempts only appear after visits actually land on the blocked page; reminders, tasks, and breaks never count as blocked attempts. Scheduled learning minutes only count for enabled learning sessions and exclude holidays; future portions of today are not counted yet. Historical data only exists from the time FocusGuard was installed and running. See [Analytics and what the numbers mean](#15-analytics-and-what-the-numbers-mean).
+- Blocked attempts only appear after visits actually land on the blocked page; reminders, tasks, and breaks never count as blocked attempts. Scheduled learning minutes only count for enabled learning sessions and exclude holidays; future portions of today are not counted yet. Historical data only exists from the time MindGate was installed and running. See [Analytics and what the numbers mean](#15-analytics-and-what-the-numbers-mean).
 
 **The popup is blank right after reloading the extension**
 - The service worker is still starting. Reopen the popup or use the **Try again** button on the fatal-error screen. If you use the extension's full-tab view (`index.html?view=tab`), it refreshes on focus and every 30 seconds.

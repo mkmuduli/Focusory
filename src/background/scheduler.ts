@@ -1,4 +1,4 @@
-import type { BreakSession, Schedule } from '../types';
+import type { BreakSession, PomodoroSession, Schedule } from '../types';
 import { getNextTransitionAt } from '../services/schedule.service';
 import { getNextReminderAt } from '../services/task.service';
 
@@ -18,10 +18,18 @@ export function buildAlarmPlan(
   schedules: readonly Schedule[],
   tasks: Parameters<typeof getNextReminderAt>[0],
   activeBreak: BreakSession | null,
+  activePomodoro: PomodoroSession | null = null,
 ): AlarmPlan {
   const breakExpiry = activeBreak ? new Date(activeBreak.expiresAt) : null;
+  const pomodoroExpiry =
+    activePomodoro &&
+    activePomodoro.status === 'active' &&
+    activePomodoro.phaseEndsAt &&
+    !Number.isNaN(new Date(activePomodoro.phaseEndsAt).getTime())
+      ? new Date(activePomodoro.phaseEndsAt)
+      : null;
   return {
-    nextTransitionAt: getNextTransitionAt(schedules, now, breakExpiry),
+    nextTransitionAt: getNextTransitionAt(schedules, now, breakExpiry, pomodoroExpiry),
     nextReminderAt: getNextReminderAt(tasks, now),
   };
 }

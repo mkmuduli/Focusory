@@ -28,6 +28,7 @@ import {
   normalizeDomainInput,
 } from './domain.service';
 import { PBKDF2_ITERATIONS, PASSWORD_ALGORITHM } from './password.service';
+import { createDefaultPomodoroState, sanitizePomodoroState } from './pomodoro.service';
 
 export const STORAGE_KEY = 'focusguard:state';
 export const CORRUPT_BACKUP_PREFIX = 'focusguard:corrupt-backup:';
@@ -51,8 +52,13 @@ export interface KeyValueStore {
 type Migration = (raw: Record<string, unknown>) => Record<string, unknown>;
 export type MigrationMap = Record<number, Migration>;
 
-/** Future schema migrations are registered here, keyed by the version they upgrade from. */
-export const SCHEMA_MIGRATIONS: MigrationMap = {};
+/** Schema migrations are registered here, keyed by the version they upgrade from. */
+export const SCHEMA_MIGRATIONS: MigrationMap = {
+  1: (raw) => ({
+    ...raw,
+    pomodoro: isRecord(raw.pomodoro) ? raw.pomodoro : createDefaultPomodoroState(),
+  }),
+};
 
 export function createDefaultSettings(timeZone: string): AdministratorSettings {
   return {
@@ -79,6 +85,7 @@ export function createDefaultState(now: Date, timeZone: string): PersistedState 
     breaks: [],
     holidays: [],
     attempts: [],
+    pomodoro: createDefaultPomodoroState(),
     meta: {
       onboardingComplete: false,
       theme: 'dark',
@@ -150,7 +157,7 @@ export function migrateRawState(raw: unknown, migrations: MigrationMap = SCHEMA_
   if (rawVersion > SCHEMA_VERSION) {
     throw new FocusGuardError(
       'STORAGE_ERROR',
-      'FocusGuard data was saved by a newer version. Update the extension before using it.',
+      'MindGate data was saved by a newer version. Update the extension before using it.',
     );
   }
   let data: Record<string, unknown> = raw;
@@ -375,6 +382,7 @@ function sanitizeBreaks(raw: unknown): BreakSession[] {
       durationMinutes: entry.durationMinutes,
       status: entry.status,
       endedAt: asIsoOrNull(entry.endedAt),
+      source: entry.source === 'pomodoro' ? 'pomodoro' : 'manual',
     });
   }
   return result;
@@ -488,6 +496,7 @@ export function normalizePersistedState(
     breaks: sanitizeBreaks(raw.breaks),
     holidays: sanitizeHolidays(raw.holidays),
     attempts: sanitizeAttempts(raw.attempts),
+    pomodoro: sanitizePomodoroState(raw.pomodoro),
     meta,
   };
 }
@@ -512,7 +521,7 @@ export class StateRepository {
     } catch {
       throw new FocusGuardError(
         'STORAGE_ERROR',
-        'FocusGuard could not read its local data. Check that browser storage is available.',
+        'MindGate could not read its local data. Check that browser storage is available.',
       );
     }
 
@@ -552,7 +561,7 @@ export class StateRepository {
     } catch {
       throw new FocusGuardError(
         'STORAGE_ERROR',
-        'FocusGuard could not save your changes to browser storage. Please try again.',
+        'MindGate could not save your changes to browser storage. Please try again.',
       );
     }
   }

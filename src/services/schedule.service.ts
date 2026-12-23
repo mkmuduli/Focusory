@@ -260,12 +260,14 @@ export function getNextTransitionAt(
   schedules: readonly Schedule[],
   now: Date,
   breakExpiry?: Date | null,
+  pomodoroExpiry?: Date | null,
 ): Date {
   const nowMs = now.getTime();
   const todayKey = toLocalDateKey(now);
   const candidates: number[] = [];
 
   if (breakExpiry && breakExpiry.getTime() > nowMs) candidates.push(breakExpiry.getTime());
+  if (pomodoroExpiry && pomodoroExpiry.getTime() > nowMs) candidates.push(pomodoroExpiry.getTime());
 
   // The next two local midnights cover holiday boundaries and date rollovers.
   for (let offset = 1; offset <= 2; offset += 1) {

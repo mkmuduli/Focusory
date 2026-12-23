@@ -8,6 +8,8 @@ import { NAV_SECTIONS, useHashRoute, type SectionId } from '../navigation';
 import { cn } from '../utils/cn';
 import { AuthControl, RefreshButton, ThemeToggleButton } from './AuthControl';
 import { Onboarding } from './Onboarding';
+import { APP_NAME } from '../config/brand';
+import { PopupPanel } from './PopupPanel';
 import { BreaksPage } from './pages/BreaksPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { HolidaysPage } from './pages/HolidaysPage';
@@ -79,7 +81,7 @@ function Splash({ mode }: { mode: ViewMode }) {
       <BrandMark size={44} />
       <div className="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
         <Spinner size={14} />
-        Loading FocusGuard…
+        Loading {APP_NAME}…
       </div>
     </div>
   );
@@ -95,75 +97,13 @@ function FatalError({ mode, message, onRetry }: { mode: ViewMode; message: strin
       role="alert"
     >
       <BrandMark size={44} />
-      <h1 className="mt-4 text-base font-bold text-slate-900 dark:text-white">FocusGuard could not start</h1>
+      <h1 className="mt-4 text-base font-bold text-slate-900 dark:text-white">{APP_NAME} could not start</h1>
       <p className="mt-2 max-w-xs text-xs leading-relaxed text-slate-500 dark:text-slate-400">
         {message ?? 'The background service did not respond. Try reloading the extension view.'}
       </p>
       <Button className="mt-4" variant="primary" icon={<Icon name="refresh" size={15} />} onClick={onRetry}>
         Try again
       </Button>
-    </div>
-  );
-}
-
-function PopupShell({ section, navigate }: { section: SectionId; navigate: (next: SectionId) => void }) {
-  const { snapshot } = useExtension();
-  if (!snapshot) return null;
-  return (
-    <div className="popup-root ambient-grid flex flex-col bg-[#f4f7f5] dark:bg-[#070b0f]">
-      <header className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-200/80 bg-white/70 px-3 py-2.5 backdrop-blur dark:border-white/[0.06] dark:bg-slate-950/50">
-        <div className="flex min-w-0 items-center gap-2">
-          <BrandMark size={28} />
-          <div className="min-w-0">
-            <p className="text-[13px] font-bold leading-tight tracking-tight text-slate-900 dark:text-white">
-              FocusGuard
-            </p>
-            <ModeBadge policy={snapshot.policy} className="mt-1 !px-1.5 !py-0 !text-[9.5px]" />
-          </div>
-        </div>
-        <div className="flex shrink-0 items-center gap-0.5">
-          <AuthControl compact />
-          <ThemeToggleButton />
-          <RefreshButton />
-        </div>
-      </header>
-
-      <main className="min-h-0 flex-1 overflow-y-auto px-3.5 pb-5 pt-3.5">
-        <div key={section} className="animate-fade-up">
-          {renderSection(section, navigate)}
-        </div>
-      </main>
-
-      <nav
-        aria-label="Primary"
-        className="shrink-0 border-t border-slate-200/80 bg-white/85 px-1.5 pb-1.5 pt-1 backdrop-blur dark:border-white/[0.06] dark:bg-slate-950/70"
-      >
-        <ul className="grid grid-cols-4 gap-0.5">
-          {NAV_SECTIONS.map((item) => {
-            const active = item.id === section;
-            return (
-              <li key={item.id}>
-                <button
-                  type="button"
-                  onClick={() => navigate(item.id)}
-                  aria-current={active ? 'page' : undefined}
-                  aria-label={item.label}
-                  data-section={item.id}
-                  className={cn(
-                    'flex w-full flex-col items-center gap-0.5 rounded-lg px-1 py-1.5 text-[10px] font-semibold leading-none transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70',
-                    active
-                      ? 'bg-emerald-500/10 text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300'
-                      : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-white/[0.05] dark:hover:text-slate-100',
-                  )}
-                >
-                  <Icon name={item.icon} size={16} strokeWidth={active ? 2.1 : 1.8} />
-                  {item.shortLabel}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
     </div>
   );
 }
@@ -179,7 +119,7 @@ function TabShell({ section, navigate }: { section: SectionId; navigate: (next: 
             <BrandMark size={32} />
             <div className="min-w-0">
               <p className="text-sm font-bold leading-tight tracking-tight text-slate-900 dark:text-white">
-                FocusGuard
+                MindGate
               </p>
               <div className="mt-1">
                 <ModeBadge policy={snapshot.policy} />
@@ -261,7 +201,7 @@ function TabShell({ section, navigate }: { section: SectionId; navigate: (next: 
       </div>
 
       <footer className="mx-auto max-w-6xl px-4 pb-8 text-center text-[11px] text-slate-500 sm:px-6 dark:text-slate-500">
-        FocusGuard 1.0.0 · No account, no server, no tracking
+        MindGate 1.0.0 · No account, no server, no tracking
       </footer>
     </div>
   );
@@ -278,10 +218,10 @@ export function App({ mode }: { mode: ViewMode }) {
     return <Onboarding mode={mode} onFinished={() => navigate('dashboard')} />;
   }
 
+  if (mode === 'popup') {
+    return <PopupPanel />;
+  }
+
   const activeSection: SectionId = NAV_SECTIONS.some((item) => item.id === section) ? section : 'dashboard';
-  return mode === 'popup' ? (
-    <PopupShell section={activeSection} navigate={navigate} />
-  ) : (
-    <TabShell section={activeSection} navigate={navigate} />
-  );
+  return <TabShell section={activeSection} navigate={navigate} />;
 }

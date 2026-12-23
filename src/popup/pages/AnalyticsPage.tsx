@@ -177,7 +177,7 @@ export function AnalyticsPage() {
       })
       .catch((caught) => {
         if (requestSeq.current !== seq) return;
-        setError(errorMessage(caught, 'FocusGuard could not build this report.'));
+        setError(errorMessage(caught, 'MindGate could not build this report.'));
         setLoading(false);
       });
   }, [range.from, range.to, customError, refreshNonce, snapshot.now]);
@@ -261,7 +261,7 @@ export function AnalyticsPage() {
 
       <Notice tone="info" icon="info">
         <strong className="font-semibold">How to read these numbers:</strong> blocked attempts are counts of visits
-        prevented, not time wasted. Learning time is scheduled protected time that has elapsed — FocusGuard cannot
+        prevented, not time wasted. Learning time is scheduled protected time that has elapsed — MindGate cannot
         measure attention, effort, or learning quality. Break time is counted separately.
       </Notice>
 

@@ -11,6 +11,7 @@ import type {
   Holiday,
   PersistedState,
   PolicyResult,
+  PomodoroSession,
   Schedule,
   TaskInput,
   ThemePreference,
@@ -50,6 +51,14 @@ import {
   findBlockedDomainForHostname,
 } from '../services/policy.service';
 import {
+  endPomodoroSession,
+  getPomodoroRemainingMs,
+  pausePomodoroSession,
+  resumePomodoroSession,
+  settlePomodoro,
+  validatePomodoroDurations,
+} from '../services/pomodoro.service';
+import {
   getActiveOccurrence,
   validateScheduleInput,
 } from '../services/schedule.service';
@@ -81,11 +90,15 @@ import {
 } from './blocking-engine';
 import type { BrowserNotificationOptions, RuntimeGateway } from './gateway';
 import {
+  POMODORO_NOTIFICATION_IDS,
   TASK_REMINDER_NOTIFICATION_ID,
+  buildPomodoroNotification,
   buildReminderNotification,
   buildWindowNotification,
+  isPomodoroNotificationId,
   windowNotificationId,
   windowNotificationKey,
+  type PomodoroNotificationKind,
 } from './notification-manager';
 import { buildBlockedPageUrl, syncDynamicRules } from './rule-manager';
 import type { RuleSyncResult } from './rule-manager';
@@ -217,7 +230,7 @@ export class FocusGuardRuntime {
         try {
           await this.gateway.openTab(this.gateway.getExtensionUrl('index.html?view=tab#onboarding'));
         } catch (error) {
-          console.warn('FocusGuard could not open the setup tab.', error);
+          console.warn('MindGate could not open the setup tab.', error);
         }
       }
       if (result.stateChanged || result.authChanged) await this.gateway.broadcast();
@@ -287,10 +300,13 @@ export class FocusGuardRuntime {
   async handleNotificationClick(notificationId: string): Promise<void> {
     await this.runEvent(async () => {
       await this.gateway.clearNotification(notificationId);
+      // Pomodoro notifications are informational; dismissing them should not
+      // open the dashboard or task inbox.
+      if (isPomodoroNotificationId(notificationId)) return;
       try {
         await this.gateway.openTab(this.gateway.getExtensionUrl('index.html?view=tab#tasks'));
       } catch (error) {
-        console.warn('FocusGuard could not open the task inbox.', error);
+        console.warn('MindGate could not open the task inbox.', error);
       }
     });
   }
@@ -299,7 +315,7 @@ export class FocusGuardRuntime {
     try {
       await this.runExclusive(task);
     } catch (error) {
-      console.error('FocusGuard background event failed.', error);
+      console.error('MindGate background event failed.', error);
     }
   }
 
@@ -311,7 +327,7 @@ export class FocusGuardRuntime {
       return { ok: true, data };
     } catch (error) {
       if (!(error instanceof FocusGuardError)) {
-        console.error('FocusGuard background request failed.', error);
+        console.error('MindGate background request failed.', error);
       }
       const safe = error instanceof FocusGuardError ? error : toFocusGuardError(error);
       try {
@@ -326,7 +342,7 @@ export class FocusGuardRuntime {
           message:
             error instanceof FocusGuardError
               ? error.message
-              : 'Something went wrong in FocusGuard. Please try again.',
+              : 'Something went wrong in MindGate. Please try again.',
           ...(safe.field ? { field: safe.field } : {}),
         },
       };
@@ -456,7 +472,7 @@ export class FocusGuardRuntime {
         if (state.websites.length + additions.length > MAX_WEBSITE_RULES) {
           throw new FocusGuardError(
             'VALIDATION_ERROR',
-            `FocusGuard supports up to ${MAX_WEBSITE_RULES} website rules.`,
+            `MindGate supports up to ${MAX_WEBSITE_RULES} website rules.`,
             'domain',
           );
         }
@@ -680,6 +696,12 @@ export class FocusGuardRuntime {
         if (getActiveBreak(state.breaks, now)) {
           throw new FocusGuardError('BREAK_ALREADY_ACTIVE', 'A break is already in progress.');
         }
+        if (state.pomodoro.active) {
+          throw new FocusGuardError(
+            'CONFLICT',
+            'A focus session is already in progress. End it before taking a separate break.',
+          );
+        }
         const allowance = getBreakAllowance(state.breaks, state.settings.breakPolicy, now);
         if (allowance.remaining <= 0) {
           throw new FocusGuardError(
@@ -703,6 +725,7 @@ export class FocusGuardRuntime {
           durationMinutes,
           status: 'active',
           endedAt: null,
+          source: 'manual',
         };
         state.breaks.push(session);
         await this.saveState(state, now);
@@ -718,11 +741,128 @@ export class FocusGuardRuntime {
         }
         const active = getActiveBreak(state.breaks, now);
         if (!active) throw new FocusGuardError('NOT_FOUND', 'There is no active break to end.');
+        const activePomodoro = state.pomodoro.active;
+        if (activePomodoro && activePomodoro.phase === 'break') {
+          // Ending an automatic Pomodoro break early must also finish the
+          // Pomodoro session so it cannot remain stuck waiting for a break.
+          const ended = endPomodoroSession(state.pomodoro, state.breaks, now, false);
+          state.pomodoro = ended.pomodoro;
+          state.breaks = ended.breaks;
+          await this.saveState(state, now);
+          const finished =
+            ended.breaks.find((entry) => entry.id === active.id) ?? {
+              ...active,
+              status: 'ended-early' as const,
+              endedAt: now.toISOString(),
+            };
+          const result = await this.endMutation(now, { ...finished });
+          await this.notifyPomodoro('break-interrupted', ended.session);
+          return result;
+        }
         active.status = 'ended-early';
         active.endedAt = now.toISOString();
         await this.saveState(state, now);
         const finished = { ...active };
         return this.endMutation(now, finished);
+      }
+
+      case 'START_POMODORO': {
+        // Starting a focus session is intentionally not an admin-protected
+        // action; changing break policy, limits and other protected settings
+        // still requires an unlocked administrator session.
+        this.ensurePasswordConfigured(state);
+        if (!state.meta.onboardingComplete) {
+          throw new FocusGuardError('VALIDATION_ERROR', 'Finish setup before starting a focus session.');
+        }
+        const preferences = validatePomodoroDurations(
+          message.focusDurationMinutes,
+          message.breakDurationMinutes,
+        );
+        if (state.pomodoro.active) {
+          throw new FocusGuardError(
+            'POMODORO_ALREADY_ACTIVE',
+            'A focus session is already in progress. Pause, resume, or end it before starting another.',
+          );
+        }
+        if (getActiveBreak(state.breaks, now)) {
+          throw new FocusGuardError(
+            'BREAK_ALREADY_ACTIVE',
+            'A break is already in progress. Wait for it to end before starting a focus session.',
+          );
+        }
+        const startedAt = now.toISOString();
+        const focusMs = preferences.focusMinutes * 60_000;
+        const session: PomodoroSession = {
+          id: this.uuid(),
+          startedAt,
+          focusDurationMinutes: preferences.focusMinutes,
+          breakDurationMinutes: preferences.breakMinutes,
+          phase: 'focus',
+          status: 'active',
+          phaseStartedAt: startedAt,
+          phaseEndsAt: new Date(now.getTime() + focusMs).toISOString(),
+          phaseRemainingMs: focusMs,
+          focusElapsedMs: 0,
+          focusCompletedAt: null,
+          breakStartedAt: null,
+          breakEndsAt: null,
+          breakElapsedMs: 0,
+          breakSessionId: null,
+          endedAt: null,
+        };
+        state.pomodoro = {
+          active: session,
+          history: state.pomodoro.history,
+          preferences: {
+            focusMinutes: preferences.focusMinutes,
+            breakMinutes: preferences.breakMinutes,
+          },
+        };
+        await this.saveState(state, now);
+        const result = await this.endMutation(now, { ...session });
+        await this.notifyPomodoro('focus-started', session);
+        return result;
+      }
+
+      case 'PAUSE_POMODORO': {
+        if (!state.pomodoro.active) {
+          throw new FocusGuardError('POMODORO_NOT_ACTIVE', 'There is no focus session to pause.');
+        }
+        const paused = pausePomodoroSession(state.pomodoro.active, now);
+        state.pomodoro = { ...state.pomodoro, active: paused };
+        await this.saveState(state, now);
+        return this.endMutation(now, { ...paused });
+      }
+
+      case 'RESUME_POMODORO': {
+        if (!state.pomodoro.active) {
+          throw new FocusGuardError('POMODORO_NOT_ACTIVE', 'There is no focus session to resume.');
+        }
+        const resumed = resumePomodoroSession(state.pomodoro.active, now);
+        state.pomodoro = { ...state.pomodoro, active: resumed };
+        await this.saveState(state, now);
+        return this.endMutation(now, { ...resumed });
+      }
+
+      case 'END_POMODORO': {
+        if (!state.pomodoro.active) {
+          throw new FocusGuardError('POMODORO_NOT_ACTIVE', 'There is no focus session to end.');
+        }
+        const ended = endPomodoroSession(
+          state.pomodoro,
+          state.breaks,
+          now,
+          state.settings.strictMode,
+        );
+        state.pomodoro = ended.pomodoro;
+        state.breaks = ended.breaks;
+        await this.saveState(state, now);
+        const result = await this.endMutation(now, { ...ended.session });
+        await this.notifyPomodoro(
+          ended.endedDuringBreak ? 'break-interrupted' : 'focus-interrupted',
+          ended.session,
+        );
+        return result;
       }
 
       case 'UPDATE_BREAK_POLICY': {
@@ -838,6 +978,17 @@ export class FocusGuardRuntime {
     return result;
   }
 
+  private async notifyPomodoro(kind: PomodoroNotificationKind, session: PomodoroSession): Promise<void> {
+    try {
+      await this.gateway.createNotification(
+        POMODORO_NOTIFICATION_IDS[kind],
+        buildPomodoroNotification(kind, session),
+      );
+    } catch (error) {
+      console.warn('MindGate could not display a Pomodoro notification.', error);
+    }
+  }
+
   private async saveState(state: PersistedState, now: Date): Promise<void> {
     state.meta.updatedAt = now.toISOString();
     await this.repository.save(state);
@@ -864,7 +1015,7 @@ export class FocusGuardRuntime {
     if (state.websites.length >= MAX_WEBSITE_RULES) {
       throw new FocusGuardError(
         'VALIDATION_ERROR',
-        `FocusGuard supports up to ${MAX_WEBSITE_RULES} website rules.`,
+        `MindGate supports up to ${MAX_WEBSITE_RULES} website rules.`,
         'domain',
       );
     }
@@ -872,7 +1023,7 @@ export class FocusGuardRuntime {
     if (!granted) {
       throw new FocusGuardError(
         'HOST_PERMISSION_REQUIRED',
-        'Allow FocusGuard to access this website in the browser prompt before adding it.',
+        'Allow MindGate to access this website in the browser prompt before adding it.',
         'domain',
       );
     }
@@ -968,6 +1119,22 @@ export class FocusGuardRuntime {
       stateChanged = true;
     }
 
+    const pendingNotifications: PendingNotification[] = [];
+    const settledPomodoro = settlePomodoro(state.pomodoro, state.breaks, now);
+    if (settledPomodoro.changed) {
+      state.pomodoro = settledPomodoro.pomodoro;
+      state.breaks = settledPomodoro.breaks;
+      stateChanged = true;
+    }
+    if (options.notify) {
+      for (const event of settledPomodoro.events) {
+        pendingNotifications.push({
+          id: POMODORO_NOTIFICATION_IDS[event.type],
+          options: buildPomodoroNotification(event.type, event.session),
+        });
+      }
+    }
+
     let auth = await this.readAuth();
     if (auth.unlockedUntil !== null && auth.unlockedUntil <= nowMs) {
       auth = { unlockedUntil: null };
@@ -982,9 +1149,8 @@ export class FocusGuardRuntime {
       holidays: state.holidays,
       breaks: state.breaks,
       settings: state.settings,
+      activePomodoro: state.pomodoro.active,
     });
-
-    const pendingNotifications: PendingNotification[] = [];
 
     if (options.notify) {
       // Job-search window-start notifications. Each occurrence is announced once.
@@ -1034,7 +1200,7 @@ export class FocusGuardRuntime {
     try {
       ruleSync = await syncDynamicRules(this.gateway, policy.blockedDomains);
     } catch (error) {
-      console.warn('FocusGuard could not synchronize blocking rules. It will retry on the next tick.', error);
+      console.warn('MindGate could not synchronize blocking rules. It will retry on the next tick.', error);
     }
 
     if (options.enforceTabs && policy.blockedDomains.length > 0) {
@@ -1050,13 +1216,13 @@ export class FocusGuardRuntime {
     }
 
     await this.ensureAlarmsUnlocked(now, state, policy, auth);
-    await this.updateBadge(state, policy, ruleSync);
+    await this.updateBadge(now, state, policy, ruleSync);
 
     for (const pending of pendingNotifications) {
       try {
         await this.gateway.createNotification(pending.id, pending.options);
       } catch (error) {
-        console.warn('FocusGuard could not display a notification.', error);
+        console.warn('MindGate could not display a notification.', error);
       }
     }
 
@@ -1085,7 +1251,13 @@ export class FocusGuardRuntime {
         });
       }
 
-      const plan = buildAlarmPlan(now, state.schedules, state.tasks, policy.activeBreak);
+      const plan = buildAlarmPlan(
+        now,
+        state.schedules,
+        state.tasks,
+        policy.activeBreak,
+        state.pomodoro.active,
+      );
       const transitionAt = Math.max(plan.nextTransitionAt.getTime(), nowMs + 500);
       const existingTransition = await this.gateway.getAlarm(ALARM_TRANSITION);
       if (!existingTransition || Math.abs(existingTransition.scheduledTime - transitionAt) > 1000) {
@@ -1112,26 +1284,39 @@ export class FocusGuardRuntime {
         await this.gateway.clearAlarm(ALARM_AUTH_LOCK);
       }
     } catch (error) {
-      console.warn('FocusGuard could not schedule background alarms.', error);
+      console.warn('MindGate could not schedule background alarms.', error);
     }
   }
 
   private async updateBadge(
+    now: Date,
     state: PersistedState,
     policy: PolicyResult,
     ruleSync: RuleSyncResult | null,
   ): Promise<void> {
     const configured = Boolean(state.settings.passwordHash) && state.meta.onboardingComplete;
     if (!configured) {
-      await this.gateway.setBadge('', '#059669', 'FocusGuard — Finish setup');
+      await this.gateway.setBadge('', '#059669', 'MindGate — Finish setup');
       return;
     }
     if (policy.isHoliday) {
-      await this.gateway.setBadge('', '#0ea5e9', 'FocusGuard — Holiday: schedules suspended');
+      await this.gateway.setBadge('', '#0ea5e9', 'MindGate — Holiday: schedules suspended');
       return;
     }
     if (policy.mode === 'break' && policy.activeBreak) {
-      await this.gateway.setBadge('BRK', '#d97706', 'FocusGuard — Break in progress');
+      await this.gateway.setBadge('BRK', '#d97706', 'MindGate — Break in progress');
+      return;
+    }
+    if (policy.mode === 'focus' && policy.activePomodoro) {
+      const remainingMinutes = Math.max(
+        0,
+        Math.ceil(getPomodoroRemainingMs(policy.activePomodoro, now.getTime()) / 60_000),
+      );
+      await this.gateway.setBadge(
+        remainingMinutes > 0 ? String(Math.min(999, remainingMinutes)) : 'FOC',
+        '#059669',
+        `MindGate — Pomodoro focus · ${remainingMinutes} min until break`,
+      );
       return;
     }
     if (policy.mode === 'free') {
@@ -1139,8 +1324,8 @@ export class FocusGuardRuntime {
         '',
         '#059669',
         policy.reason === 'free-strict'
-          ? 'FocusGuard — Free time · strict restrictions active'
-          : 'FocusGuard — Free time',
+          ? 'MindGate — Free time · strict restrictions active'
+          : 'MindGate — Free time',
       );
       return;
     }
@@ -1151,14 +1336,14 @@ export class FocusGuardRuntime {
       await this.gateway.setBadge(
         count > 0 ? String(count) : 'ON',
         '#059669',
-        `FocusGuard — Learning mode · ${count} ${count === 1 ? 'site' : 'sites'} restricted`,
+        `MindGate — Learning mode · ${count} ${count === 1 ? 'site' : 'sites'} restricted`,
       );
       return;
     }
     await this.gateway.setBadge(
       count > 0 ? String(count) : 'JOB',
       '#2563eb',
-      `FocusGuard — Job search mode · ${count} ${count === 1 ? 'site' : 'sites'} restricted`,
+      `MindGate — Job search mode · ${count} ${count === 1 ? 'site' : 'sites'} restricted`,
     );
   }
 
@@ -1203,6 +1388,11 @@ export class FocusGuardRuntime {
       tasks: state.tasks.map((task) => ({ ...task })),
       breaks: state.breaks.map((session) => ({ ...session })),
       holidays: state.holidays.map((holiday) => ({ ...holiday })),
+      pomodoro: {
+        active: state.pomodoro.active ? { ...state.pomodoro.active } : null,
+        history: state.pomodoro.history.map((session) => ({ ...session })),
+        preferences: { ...state.pomodoro.preferences },
+      },
       policy,
       auth: this.toAuthSnapshot(auth, now.getTime()),
       hostPermissions,

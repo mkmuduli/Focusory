@@ -46,7 +46,7 @@ describe('default state', () => {
     expect(state.holidays).toEqual([]);
     expect(state.attempts).toEqual([]);
     expect(DEFAULT_UNLOCK_DURATION_SECONDS).toBe(60);
-    expect(SCHEMA_MIGRATIONS).toEqual({});
+    expect(SCHEMA_MIGRATIONS[1]).toEqual(expect.any(Function));
   });
 });
 
@@ -136,11 +136,13 @@ describe('migrateRawState', () => {
     const raw = { schemaVersion: 0, legacy: true };
     const migrations = {
       0: (input: Record<string, unknown>) => ({ ...input, stepOne: true }),
+      1: (input: Record<string, unknown>) => ({ ...input, stepTwo: true }),
     };
     expect(migrateRawState(raw, migrations)).toEqual({
-      schemaVersion: 1,
+      schemaVersion: 2,
       legacy: true,
       stepOne: true,
+      stepTwo: true,
     });
   });
 

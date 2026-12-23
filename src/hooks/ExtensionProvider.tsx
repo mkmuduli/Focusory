@@ -54,7 +54,7 @@ export function ExtensionProvider({ children }: { children: ReactNode }) {
         }
       } catch (caught) {
         if (mounted.current) {
-          setError(caught instanceof Error ? caught.message : 'FocusGuard could not load its data.');
+          setError(caught instanceof Error ? caught.message : 'MindGate could not load its data.');
         }
       } finally {
         if (mounted.current) {

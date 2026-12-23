@@ -161,7 +161,7 @@ export function TaskItem({
                 target="_blank"
                 rel="noopener noreferrer"
                 className="btn btn-ghost btn-sm max-w-full !px-2 !text-[11px]"
-                title="Opens the original link in a new tab. If it is restricted right now, FocusGuard will block it again."
+                title="Opens the original link in a new tab. If it is restricted right now, MindGate will block it again."
               >
                 <Icon name="external" size={13} className="shrink-0" />
                 <span className="truncate">Open {linkLabel || linkHost}</span>

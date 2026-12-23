@@ -83,9 +83,15 @@ export function settleExpiredBreaks(
   return { breaks: changed ? next : [...breaks], changed };
 }
 
+/**
+ * Counts manual breaks started on the local date. Automatic Pomodoro breaks
+ * belong to a focus session and do not consume the administrator's manual
+ * daily break allowance.
+ */
 export function countBreaksStartedOnDate(breaks: readonly BreakSession[], now: Date): number {
   const today = toLocalDateKey(now);
   return breaks.filter((session) => {
+    if ((session.source ?? 'manual') !== 'manual') return false;
     const started = new Date(session.startedAt);
     return !Number.isNaN(started.getTime()) && toLocalDateKey(started) === today;
   }).length;

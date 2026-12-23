@@ -1,4 +1,4 @@
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 export type WebsiteCategory = 'entertainment' | 'social-media' | 'job-search' | 'other';
 
@@ -14,9 +14,12 @@ export type TaskPriority = 'low' | 'medium' | 'high';
 export type TaskStatus = 'pending' | 'completed';
 export type ScheduleType = 'learning' | 'job-search';
 export type BreakStatus = 'active' | 'completed' | 'ended-early';
+export type BreakSource = 'manual' | 'pomodoro';
 export type FreeTimePolicy = 'relaxed' | 'strict';
 export type ThemePreference = 'dark' | 'light';
-export type FocusMode = 'learning' | 'job-search' | 'break' | 'free';
+export type FocusMode = 'learning' | 'job-search' | 'focus' | 'break' | 'free';
+export type PomodoroPhase = 'focus' | 'break';
+export type PomodoroStatus = 'active' | 'paused' | 'completed' | 'interrupted';
 
 export interface WebsiteRule {
   id: string;
@@ -65,6 +68,54 @@ export interface BreakSession {
   status: BreakStatus;
   /** Actual end for completed / ended-early breaks. */
   endedAt: string | null;
+  /** Manual breaks count toward the daily limit; Pomodoro breaks belong to a focus session. */
+  source?: BreakSource;
+}
+
+export interface PomodoroPreferences {
+  focusMinutes: number;
+  breakMinutes: number;
+}
+
+/**
+ * A Pomodoro session owns a focus countdown followed by an automatic break.
+ * All timing is expressed with absolute timestamps so a suspended service
+ * worker, closed popup, sleep, or browser restart can reconcile from storage.
+ */
+export interface PomodoroSession {
+  id: string;
+  /** When the original focus timer was started. */
+  startedAt: string;
+  focusDurationMinutes: number;
+  breakDurationMinutes: number;
+  phase: PomodoroPhase;
+  /** `active` / `paused` while current; `completed` / `interrupted` in history. */
+  status: PomodoroStatus;
+  /** Start of the current running segment (used to measure elapsed focus time). */
+  phaseStartedAt: string;
+  /** Absolute end of the current running segment, or null while paused. */
+  phaseEndsAt: string | null;
+  /** Remaining time captured when the focus timer is paused. */
+  phaseRemainingMs: number;
+  /** Focus time actually elapsed, excluding paused time. */
+  focusElapsedMs: number;
+  focusCompletedAt: string | null;
+  breakStartedAt: string | null;
+  /** Planned end of the automatic break. */
+  breakEndsAt: string | null;
+  /** Actual elapsed break time. */
+  breakElapsedMs: number;
+  /** Links the automatic break in `breaks` so existing break policy and analytics apply. */
+  breakSessionId: string | null;
+  endedAt: string | null;
+}
+
+export interface PomodoroState {
+  active: PomodoroSession | null;
+  /** Finalized sessions in chronological order (oldest first). */
+  history: PomodoroSession[];
+  /** The durations chosen for the most recently started (or restored) session. */
+  preferences: PomodoroPreferences;
 }
 
 export interface Holiday {
@@ -119,6 +170,7 @@ export interface PersistedState {
   breaks: BreakSession[];
   holidays: Holiday[];
   attempts: BlockedAttempt[];
+  pomodoro: PomodoroState;
   meta: MetaState;
 }
 
@@ -131,6 +183,7 @@ export interface PolicyBlockedDomain {
 export type PolicyReason =
   | 'holiday'
   | 'break'
+  | 'pomodoro-focus'
   | 'learning-schedule'
   | 'job-search-schedule'
   | 'free-relaxed'
@@ -144,6 +197,8 @@ export interface PolicyResult {
   activeSchedule: Schedule | null;
   activeSchedules: Schedule[];
   activeBreak: BreakSession | null;
+  /** The active or paused Pomodoro session, regardless of whether a holiday outranks it. */
+  activePomodoro: PomodoroSession | null;
   /** Domains that the central policy says must be blocked right now. */
   blockedDomains: PolicyBlockedDomain[];
   /** Categories that are explicitly accessible during the active job-search window. */
@@ -172,6 +227,7 @@ export interface AppSnapshot {
   tasks: DistractionTask[];
   breaks: BreakSession[];
   holidays: Holiday[];
+  pomodoro: PomodoroState;
   policy: PolicyResult;
   auth: AuthSnapshot;
   hostPermissions: Record<string, boolean>;
@@ -301,4 +357,12 @@ export interface NextWindow {
   schedule: Schedule;
   start: Date;
   end: Date;
+}
+
+export interface PomodoroTodayStats {
+  totalSessions: number;
+  completed: number;
+  interrupted: number;
+  focusMs: number;
+  breakMs: number;
 }

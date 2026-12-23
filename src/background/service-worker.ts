@@ -4,7 +4,7 @@ import { createChromeGateway } from './chrome-gateway';
 import { FocusGuardRuntime } from './runtime';
 
 /**
- * FocusGuard background service worker.
+ * MindGate background service worker.
  *
  * All listeners are registered synchronously at the top level so Chromium can
  * wake the suspended worker for any event. The runtime rebuilds its effective
@@ -39,7 +39,7 @@ chrome.runtime.onMessage.addListener((message: unknown, _sender, sendResponse) =
     .catch(() => {
       sendResponse({
         ok: false,
-        error: { code: 'INTERNAL_ERROR', message: 'Something went wrong in FocusGuard. Please try again.' },
+        error: { code: 'INTERNAL_ERROR', message: 'Something went wrong in MindGate. Please try again.' },
       });
     });
   return true;

@@ -41,7 +41,7 @@ const FILTER_OPTIONS: { value: CategoryFilter; label: string }[] = [
 ];
 
 const PERMISSION_DENIED_COPY =
-  'Browser access was not granted. FocusGuard needs your permission for this site before a redirect rule can block it. Nothing was added — click again to retry.';
+  'Browser access was not granted. MindGate needs your permission for this site before a redirect rule can block it. Nothing was added — click again to retry.';
 
 export function WebsitesPage() {
   const snapshot = useAppSnapshot();
