@@ -1,0 +1,179 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  html,
+  body,
+  #root {
+    min-height: 100%;
+  }
+  body {
+    @apply bg-[#f4f7f5] font-sans text-slate-900 antialiased dark:bg-[#070b0f] dark:text-slate-100;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+    text-rendering: optimizeLegibility;
+  }
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    -webkit-tap-highlight-color: transparent;
+  }
+  ::selection {
+    @apply bg-emerald-400/30 text-inherit;
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(100, 116, 139, 0.45) transparent;
+  }
+  *::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+  }
+  *::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: rgba(100, 116, 139, 0.4);
+  }
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}
+
+@layer components {
+  .surface {
+    @apply rounded-2xl border border-slate-200/80 bg-white shadow-sm dark:border-white/[0.07] dark:bg-slate-900/60 dark:shadow-card;
+  }
+  .surface-subtle {
+    @apply rounded-xl border border-slate-200/70 bg-slate-50/80 dark:border-white/[0.06] dark:bg-white/[0.035];
+  }
+  .surface-interactive {
+    @apply surface transition-colors hover:border-emerald-300/70 dark:hover:border-emerald-400/25;
+  }
+
+  .btn {
+    @apply inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2.5 text-sm font-semibold transition duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70 focus-visible:ring-offset-2 focus-visible:ring-offset-white disabled:cursor-not-allowed disabled:opacity-50 dark:focus-visible:ring-offset-slate-950;
+  }
+  .btn-primary {
+    @apply bg-emerald-600 text-white shadow-[0_8px_24px_-12px_rgba(5,150,105,0.9)] hover:bg-emerald-500 active:bg-emerald-700 dark:bg-emerald-400 dark:text-emerald-950 dark:hover:bg-emerald-300;
+  }
+  .btn-secondary {
+    @apply border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 active:bg-slate-100 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:border-white/20 dark:hover:bg-white/[0.08];
+  }
+  .btn-ghost {
+    @apply text-slate-600 hover:bg-slate-200/60 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/[0.07] dark:hover:text-white;
+  }
+  .btn-danger {
+    @apply bg-rose-600 text-white hover:bg-rose-500 active:bg-rose-700 dark:bg-rose-500 dark:hover:bg-rose-400;
+  }
+  .btn-danger-ghost {
+    @apply text-rose-600 hover:bg-rose-50 dark:text-rose-300 dark:hover:bg-rose-500/10;
+  }
+  .btn-sm {
+    @apply gap-1.5 rounded-lg px-2.5 py-1.5 text-xs;
+  }
+  .btn-lg {
+    @apply rounded-2xl px-5 py-3 text-[15px];
+  }
+  .btn-icon {
+    @apply inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-slate-500 transition hover:bg-slate-200/70 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70 disabled:cursor-not-allowed disabled:opacity-40 dark:text-slate-400 dark:hover:bg-white/[0.08] dark:hover:text-white;
+  }
+
+  .input {
+    @apply w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 disabled:cursor-not-allowed disabled:opacity-60 dark:border-white/10 dark:bg-slate-950/50 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-emerald-400/70 dark:focus:ring-emerald-400/15;
+  }
+  .input-sm {
+    @apply rounded-lg px-2.5 py-1.5 text-xs;
+  }
+  .label {
+    @apply mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400;
+  }
+  .field-hint {
+    @apply mt-1.5 text-xs leading-relaxed text-slate-500 dark:text-slate-400;
+  }
+  .field-error {
+    @apply mt-1.5 text-xs font-medium text-rose-600 dark:text-rose-300;
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300;
+  }
+  .eyebrow {
+    @apply text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400;
+  }
+  .page-title {
+    @apply text-xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-2xl;
+  }
+  .page-subtitle {
+    @apply mt-1 text-sm leading-relaxed text-slate-500 dark:text-slate-400;
+  }
+  .section-title {
+    @apply text-sm font-bold tracking-tight text-slate-900 dark:text-white;
+  }
+  .divider {
+    @apply h-px w-full bg-slate-200/80 dark:bg-white/[0.07];
+  }
+  .mono {
+    @apply font-mono tabular-nums;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .safe-bottom {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+}
+
+/* Popup viewport: Chromium caps extension popups at 800×600. */
+.popup-root {
+  width: 400px;
+  height: 600px;
+  overflow: hidden;
+}
+
+.ambient-grid {
+  background-image:
+    radial-gradient(circle at 18% 0%, rgba(16, 185, 129, 0.13), transparent 38%),
+    radial-gradient(circle at 85% 8%, rgba(56, 189, 248, 0.08), transparent 34%),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.02), transparent 22%);
+}
+
+.blocked-canvas {
+  background-color: #050908;
+  background-image:
+    radial-gradient(ellipse 70% 55% at 50% -10%, rgba(16, 185, 129, 0.22), transparent 65%),
+    radial-gradient(ellipse 45% 40% at 100% 100%, rgba(244, 63, 94, 0.1), transparent 65%),
+    radial-gradient(ellipse 45% 40% at 0% 100%, rgba(56, 189, 248, 0.08), transparent 65%);
+}
+html:not(.dark) .blocked-canvas {
+  background-color: #f4f7f5;
+  background-image:
+    radial-gradient(ellipse 70% 55% at 50% -10%, rgba(16, 185, 129, 0.18), transparent 65%),
+    radial-gradient(ellipse 45% 40% at 100% 100%, rgba(244, 63, 94, 0.08), transparent 65%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
