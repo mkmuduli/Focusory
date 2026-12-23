@@ -44,7 +44,7 @@ const cryptoAdapter = {
         const record = algorithm as { salt?: unknown };
         params = { ...record, salt: copyToNodeBytes(record.salt) };
       }
-      // PBKDF2 always needs a derived-bit length; FocusGuard requests 256 bits.
+      // PBKDF2 always needs a derived-bit length; Focusory requests 256 bits.
       return nodeSubtle.deriveBits(params as Pbkdf2Params, key, length ?? 256);
     },
     digest: (algorithm: unknown, data: unknown) =>

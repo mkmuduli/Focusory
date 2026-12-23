@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * FocusGuard — real-browser smoke test.
+ * Focusory — real-browser smoke test.
  *
  * Loads the production build (dist/) as an unpacked extension in headless
  * Brave/Chromium, then drives the onboarding flow through the Chrome DevTools
@@ -271,7 +271,7 @@ async function main() {
     });
     const browserVersion = await readBrowserVersion(port);
 
-    const targets = await waitFor('the FocusGuard extension to load', async () => {
+    const targets = await waitFor('the Focusory extension to load', async () => {
       const list = await readTargets(port);
       const page = list.find(
         (target) =>
@@ -296,7 +296,7 @@ async function main() {
     if (!targets.page.url.includes('#onboarding')) {
       throw new Error(`Expected the onboarding view to open, got: ${targets.page.url}`);
     }
-    console.log(`✓ Brave loaded FocusGuard (${extensionId}) and started its MV3 service worker`);
+    console.log(`✓ Brave loaded Focusory (${extensionId}) and started its MV3 service worker`);
     console.log(`  browser: ${browserVersion}`);
 
     session = new CdpSession(targets.page.webSocketDebuggerUrl);
@@ -397,7 +397,7 @@ async function main() {
     if (storedAfterFinish?.meta?.onboardingComplete !== true) {
       throw new Error('Completing onboarding was not persisted.');
     }
-    if (!text.includes('FocusGuard')) throw new Error('The dashboard shell did not render.');
+    if (!text.includes('Focusory')) throw new Error('The dashboard shell did not render.');
     console.log('✓ Finishing onboarding persisted the flag and opened the dashboard');
 
     await session.evaluate("window.location.hash = '#analytics'; true");

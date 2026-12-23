@@ -147,7 +147,7 @@ describe('Onboarding — administrator password step', () => {
     expect(screen.getByText('Step 2 of 2')).toBeInTheDocument();
     expect(screen.queryByLabelText('Administrator password')).not.toBeInTheDocument();
     expect(
-      screen.getByText('You are unlocked briefly as the administrator so you can configure MindGate now.'),
+      screen.getByText('You are unlocked briefly as the administrator so you can configure Focusory now.'),
     ).toBeInTheDocument();
 
     // Suggested websites start selected and can be toggled before adding.

@@ -65,6 +65,10 @@ function task(overrides: Partial<DistractionTask>): DistractionTask {
     remindedAt: null,
     updatedAt: NOW.toISOString(),
     ...overrides,
+    plannedDate: overrides.plannedDate ?? null,
+    sessionId: overrides.sessionId ?? null,
+    sessionLabel: overrides.sessionLabel ?? null,
+    estimatedMinutes: overrides.estimatedMinutes ?? null,
   };
 }
 

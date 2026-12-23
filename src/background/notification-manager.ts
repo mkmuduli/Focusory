@@ -38,9 +38,9 @@ export function buildWindowNotification(
   const pending = getPendingTasks(pendingTasks);
   if (pending.length === 0) return null;
   return {
-    title: 'MindGate · Job search window started',
+    title: 'Focusory · Job search window started',
     message: `Your job-search window has started. You have ${pluralizeTasks(pending.length)} — ${describeGrouping(pending)}.`,
-    contextMessage: `${schedule.name} · Open MindGate to review your distraction inbox.`,
+    contextMessage: `${schedule.name} · Open Focusory to review your distraction inbox.`,
     priority: 1,
   };
 }
@@ -51,9 +51,9 @@ export function buildReminderNotification(
   const pending = getPendingTasks(pendingTasks);
   if (pending.length === 0) return null;
   return {
-    title: 'MindGate · Time to revisit captured tasks',
+    title: 'Focusory · Time to revisit captured tasks',
     message: `You have ${pluralizeTasks(pending.length)} — ${describeGrouping(pending)}.`,
-    contextMessage: 'Open MindGate to review, complete, or postpone them.',
+    contextMessage: 'Open Focusory to review, complete, or postpone them.',
     priority: 0,
   };
 }

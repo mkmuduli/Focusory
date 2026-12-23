@@ -137,12 +137,14 @@ describe('migrateRawState', () => {
     const migrations = {
       0: (input: Record<string, unknown>) => ({ ...input, stepOne: true }),
       1: (input: Record<string, unknown>) => ({ ...input, stepTwo: true }),
+      2: (input: Record<string, unknown>) => ({ ...input, stepThree: true }),
     };
     expect(migrateRawState(raw, migrations)).toEqual({
-      schemaVersion: 2,
+      schemaVersion: 3,
       legacy: true,
       stepOne: true,
       stepTwo: true,
+      stepThree: true,
     });
   });
 

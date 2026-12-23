@@ -177,12 +177,16 @@ export function AnalyticsPage() {
       })
       .catch((caught) => {
         if (requestSeq.current !== seq) return;
-        setError(errorMessage(caught, 'MindGate could not build this report.'));
+        setError(errorMessage(caught, 'Focusory could not build this report.'));
         setLoading(false);
       });
   }, [range.from, range.to, customError, refreshNonce, snapshot.now]);
 
   const totals = report?.totals;
+  const plannedTasks = report ? snapshot.tasks.filter((task) => task.plannedDate !== null && task.plannedDate >= report.range.from && task.plannedDate <= report.range.to) : [];
+  const plannedCompleted = plannedTasks.filter((task) => task.status === 'completed').length;
+  const plannedPending = plannedTasks.filter((task) => task.status === 'pending' || task.status === 'in-progress' || task.status === 'postponed').length;
+  const plannedSkipped = plannedTasks.filter((task) => task.status === 'skipped').length;
   const rangeDays = report ? daysBetweenInclusive(report.range.from, report.range.to) : 0;
   const maxWebsiteAttempts = report?.byWebsite[0]?.attempts ?? 1;
   const maxCategoryAttempts = report ? Math.max(1, ...report.byCategory.map((row) => row.attempts)) : 1;
@@ -261,7 +265,7 @@ export function AnalyticsPage() {
 
       <Notice tone="info" icon="info">
         <strong className="font-semibold">How to read these numbers:</strong> blocked attempts are counts of visits
-        prevented, not time wasted. Learning time is scheduled protected time that has elapsed — MindGate cannot
+        prevented, not time wasted. Learning time is scheduled protected time that has elapsed — Focusory cannot
         measure attention, effort, or learning quality. Break time is counted separately.
       </Notice>
 
@@ -366,6 +370,22 @@ export function AnalyticsPage() {
               />
             </div>
           ) : null}
+
+          <section className="surface p-3.5" aria-label="Planned task analytics">
+            <h2 className="section-title">Planned task progress</h2>
+            {plannedTasks.length === 0 ? (
+              <p className="mt-2 text-sm text-slate-500">No tasks planned for this date range.</p>
+            ) : (
+              <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+                <span>Planned <strong>{plannedTasks.length}</strong></span>
+                <span>Completed <strong>{plannedCompleted}</strong></span>
+                <span>Pending <strong>{plannedPending}</strong></span>
+                <span>Skipped <strong>{plannedSkipped}</strong></span>
+                <span>Completion <strong>{Math.round((plannedCompleted / plannedTasks.length) * 100)}%</strong></span>
+              </div>
+            )}
+            <p className="mt-2 text-[11px] text-slate-500">Task completion is a count of statuses, not a measure of work quality.</p>
+          </section>
 
           <ChartCard
             title="Daily blocked attempts"

@@ -97,6 +97,10 @@ export function makeTask(overrides: Partial<DistractionTask> = {}): DistractionT
     remindedAt: null,
     updatedAt: '2026-03-10T13:00:00.000Z',
     ...overrides,
+    plannedDate: overrides.plannedDate ?? null,
+    sessionId: overrides.sessionId ?? null,
+    sessionLabel: overrides.sessionLabel ?? null,
+    estimatedMinutes: overrides.estimatedMinutes ?? null,
   };
 }
 

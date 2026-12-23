@@ -687,6 +687,14 @@ export function PopupPanel() {
 
         <button
           type="button"
+          onClick={() => openExtensionTab('plan-tasks')}
+          className="w-full rounded-xl border border-slate-200/80 px-3 py-2 text-left text-[11px] font-semibold text-slate-600 hover:border-emerald-400/40 hover:text-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70 dark:border-white/[0.08] dark:text-slate-300 dark:hover:text-emerald-300"
+        >
+          {active ? 'Add or review session tasks →' : 'Plan tasks for a focus session →'}
+        </button>
+
+        <button
+          type="button"
           onClick={() => openExtensionTab('dashboard')}
           className="flex w-full items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-[11.5px] font-bold text-emerald-700 transition hover:bg-emerald-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70 dark:text-emerald-300 dark:hover:bg-emerald-400/10"
         >

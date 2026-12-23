@@ -16,6 +16,7 @@ import { HolidaysPage } from './pages/HolidaysPage';
 import { SchedulesPage } from './pages/SchedulesPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { TasksPage } from './pages/TasksPage';
+import { PlanTasksPage } from './pages/PlanTasksPage';
 import { WebsitesPage } from './pages/WebsitesPage';
 
 export type ViewMode = 'popup' | 'tab';
@@ -51,6 +52,8 @@ function renderSection(section: SectionId, navigate: (next: SectionId) => void) 
       return <SchedulesPage />;
     case 'tasks':
       return <TasksPage />;
+    case 'plan-tasks':
+      return <PlanTasksPage />;
     case 'breaks':
       return <BreaksPage />;
     case 'holidays':
@@ -117,13 +120,11 @@ function TabShell({ section, navigate }: { section: SectionId; navigate: (next: 
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex min-w-0 items-center gap-2.5">
             <BrandMark size={32} />
-            <div className="min-w-0">
-              <p className="text-sm font-bold leading-tight tracking-tight text-slate-900 dark:text-white">
-                MindGate
+            <div className="flex min-w-0 items-center gap-2.5">
+              <p className="whitespace-nowrap text-sm font-bold leading-tight tracking-tight text-slate-900 dark:text-white">
+                Focusory
               </p>
-              <div className="mt-1">
-                <ModeBadge policy={snapshot.policy} />
-              </div>
+              <ModeBadge policy={snapshot.policy} />
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-1">
@@ -201,7 +202,7 @@ function TabShell({ section, navigate }: { section: SectionId; navigate: (next: 
       </div>
 
       <footer className="mx-auto max-w-6xl px-4 pb-8 text-center text-[11px] text-slate-500 sm:px-6 dark:text-slate-500">
-        MindGate 1.0.0 · No account, no server, no tracking
+        Focusory 1.0.0 · No account, no server, no tracking
       </footer>
     </div>
   );

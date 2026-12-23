@@ -58,6 +58,14 @@ export const SCHEMA_MIGRATIONS: MigrationMap = {
     ...raw,
     pomodoro: isRecord(raw.pomodoro) ? raw.pomodoro : createDefaultPomodoroState(),
   }),
+  2: (raw) => ({
+    ...raw,
+    tasks: Array.isArray(raw.tasks)
+      ? raw.tasks.map((task) => isRecord(task)
+          ? { plannedDate: null, sessionId: null, sessionLabel: null, estimatedMinutes: null, ...task }
+          : task)
+      : raw.tasks,
+  }),
 };
 
 export function createDefaultSettings(timeZone: string): AdministratorSettings {
@@ -118,7 +126,7 @@ function isBreakStatus(value: unknown): value is BreakSession['status'] {
 }
 
 function isTaskStatus(value: unknown): value is TaskStatus {
-  return value === 'pending' || value === 'completed';
+  return value === 'pending' || value === 'in-progress' || value === 'completed' || value === 'skipped' || value === 'postponed';
 }
 
 function isTaskCategory(value: unknown): value is TaskCategory {
@@ -157,7 +165,7 @@ export function migrateRawState(raw: unknown, migrations: MigrationMap = SCHEMA_
   if (rawVersion > SCHEMA_VERSION) {
     throw new FocusGuardError(
       'STORAGE_ERROR',
-      'MindGate data was saved by a newer version. Update the extension before using it.',
+      'Focusory data was saved by a newer version. Update the extension before using it.',
     );
   }
   let data: Record<string, unknown> = raw;
@@ -347,6 +355,10 @@ function sanitizeTasks(raw: unknown): DistractionTask[] {
       completedAt: entry.status === 'completed' ? completedAt : null,
       remindedAt,
       updatedAt,
+      plannedDate: typeof entry.plannedDate === 'string' && isValidDateKey(entry.plannedDate) ? entry.plannedDate : null,
+      sessionId: typeof entry.sessionId === 'string' && entry.sessionId ? entry.sessionId : null,
+      sessionLabel: typeof entry.sessionLabel === 'string' && entry.sessionLabel ? entry.sessionLabel.slice(0, 120) : null,
+      estimatedMinutes: typeof entry.estimatedMinutes === 'number' && Number.isInteger(entry.estimatedMinutes) && entry.estimatedMinutes > 0 && entry.estimatedMinutes <= 1440 ? entry.estimatedMinutes : null,
     });
   }
   return result;
@@ -521,7 +533,7 @@ export class StateRepository {
     } catch {
       throw new FocusGuardError(
         'STORAGE_ERROR',
-        'MindGate could not read its local data. Check that browser storage is available.',
+        'Focusory could not read its local data. Check that browser storage is available.',
       );
     }
 
@@ -561,7 +573,7 @@ export class StateRepository {
     } catch {
       throw new FocusGuardError(
         'STORAGE_ERROR',
-        'MindGate could not save your changes to browser storage. Please try again.',
+        'Focusory could not save your changes to browser storage. Please try again.',
       );
     }
   }

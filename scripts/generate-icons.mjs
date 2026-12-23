@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Generates MindGate's PNG icons with no external dependencies.
+ * Generates Focusory's PNG icons with no external dependencies.
  *
  * The artwork (emerald rounded square, white shield, dark check) is rasterised
  * with 4×4 supersampling from signed-distance / polygon tests and encoded as a

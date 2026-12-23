@@ -51,14 +51,14 @@ export async function sendRequest<T extends RequestType>(
   } catch {
     throw new FocusGuardApiError(
       'RUNTIME_ERROR',
-      'MindGate’s background service is unavailable. Close and reopen the extension.',
+      'Focusory’s background service is unavailable. Close and reopen the extension.',
     );
   }
   const response = raw as ResponseEnvelope<ResponseData[T]> | undefined;
   if (!response || typeof response !== 'object' || typeof response.ok !== 'boolean') {
     throw new FocusGuardApiError(
       'RUNTIME_ERROR',
-      'MindGate’s background service returned an unexpected response.',
+      'Focusory’s background service returned an unexpected response.',
     );
   }
   if (!response.ok) {

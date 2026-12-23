@@ -222,7 +222,7 @@ export function TaskFormModal({ open, task, schedules, onClose, onSave }: TaskFo
           htmlFor={`${formId}-reminder`}
           optional
           error={errors.reminderAt}
-          hint="MindGate sends one local notification. It never opens the distracting site for you."
+          hint="Focusory sends one local notification. It never opens the distracting site for you."
         >
           <input
             id={`${formId}-reminder`}

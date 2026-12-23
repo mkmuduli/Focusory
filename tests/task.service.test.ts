@@ -30,6 +30,10 @@ function task(overrides: Partial<DistractionTask> = {}): DistractionTask {
     remindedAt: null,
     updatedAt: '2026-03-10T08:00:00.000Z',
     ...overrides,
+    plannedDate: overrides.plannedDate ?? null,
+    sessionId: overrides.sessionId ?? null,
+    sessionLabel: overrides.sessionLabel ?? null,
+    estimatedMinutes: overrides.estimatedMinutes ?? null,
   };
 }
 
@@ -66,7 +70,26 @@ describe('normalizeTaskInput', () => {
       category: 'learning',
       priority: 'medium',
       reminderAt: null,
+      plannedDate: null,
+      sessionId: null,
+      sessionLabel: null,
+      estimatedMinutes: null,
+      status: 'pending',
     });
+  });
+
+  it('keeps date-specific planning fields optional and validates estimated duration', () => {
+    const planned = normalizeTaskInput({
+      title: 'Study collections', category: 'learning', plannedDate: '2026-03-12',
+      sessionId: '2026-03-12::schedule-1', sessionLabel: 'Learning: 07:00 – 10:00', estimatedMinutes: 40,
+      status: 'in-progress',
+    }, NOW);
+    expect(planned).toMatchObject({
+      plannedDate: '2026-03-12', sessionId: '2026-03-12::schedule-1',
+      sessionLabel: 'Learning: 07:00 – 10:00', estimatedMinutes: 40, status: 'in-progress',
+    });
+    expectError(() => normalizeTaskInput({ title: 'x', category: 'learning', plannedDate: 'tomorrow' }, NOW), 'plannedDate');
+    expectError(() => normalizeTaskInput({ title: 'x', category: 'learning', estimatedMinutes: 0 }, NOW), 'estimatedMinutes');
   });
 
   it('requires a non-empty title within the limit', () => {

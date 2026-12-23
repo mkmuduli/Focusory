@@ -19,7 +19,7 @@ export class ErrorBoundary extends Component<Props, State> {
 
   componentDidCatch(error: Error, info: ErrorInfo): void {
     // Never log passwords or stored data; only the render error itself.
-    console.error('MindGate UI error.', error, info.componentStack);
+    console.error('Focusory UI error.', error, info.componentStack);
   }
 
   render() {
@@ -29,11 +29,11 @@ export class ErrorBoundary extends Component<Props, State> {
         <BrandMark size={44} />
         <h1 className="mt-4 text-lg font-bold text-slate-900 dark:text-white">Something went wrong</h1>
         <p className="mt-2 max-w-sm text-sm text-slate-500 dark:text-slate-400">
-          MindGate hit an unexpected interface error. Your blocking rules and data are still stored
+          Focusory hit an unexpected interface error. Your blocking rules and data are still stored
           locally. Reload the extension view to continue.
         </p>
         <Button className="mt-5" variant="primary" onClick={() => window.location.reload()}>
-          Reload MindGate
+          Reload Focusory
         </Button>
       </div>
     );

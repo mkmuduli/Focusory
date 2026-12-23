@@ -1,4 +1,4 @@
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 export type WebsiteCategory = 'entertainment' | 'social-media' | 'job-search' | 'other';
 
@@ -11,7 +11,7 @@ export type TaskCategory =
   | 'other';
 
 export type TaskPriority = 'low' | 'medium' | 'high';
-export type TaskStatus = 'pending' | 'completed';
+export type TaskStatus = 'pending' | 'in-progress' | 'completed' | 'skipped' | 'postponed';
 export type ScheduleType = 'learning' | 'job-search';
 export type BreakStatus = 'active' | 'completed' | 'ended-early';
 export type BreakSource = 'manual' | 'pomodoro';
@@ -58,6 +58,10 @@ export interface DistractionTask {
   /** Set after a reminder notification has been delivered for the current reminderAt. */
   remindedAt: string | null;
   updatedAt: string;
+  plannedDate: string | null;
+  sessionId: string | null;
+  sessionLabel: string | null;
+  estimatedMinutes: number | null;
 }
 
 export interface BreakSession {
@@ -332,6 +336,11 @@ export interface TaskInput {
   category: TaskCategory;
   priority?: TaskPriority;
   reminderAt?: string | null;
+  plannedDate?: string | null;
+  sessionId?: string | null;
+  sessionLabel?: string | null;
+  estimatedMinutes?: number | null;
+  status?: TaskStatus;
 }
 
 export interface WebsiteInput {

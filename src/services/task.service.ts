@@ -24,6 +24,11 @@ export interface NormalizedTaskInput {
   category: TaskCategory;
   priority: TaskPriority;
   reminderAt: string | null;
+  plannedDate: string | null;
+  sessionId: string | null;
+  sessionLabel: string | null;
+  estimatedMinutes: number | null;
+  status: TaskStatus;
 }
 
 export function parseReminderTimestamp(value: string | null | undefined): number | null {
@@ -122,6 +127,18 @@ export function normalizeTaskInput(
   }
 
   const reminderAt = normalizeReminderAt(input.reminderAt, now, existingReminderAt);
+  const status = input.status ?? 'pending';
+  if (!['pending', 'in-progress', 'completed', 'skipped', 'postponed'].includes(status)) {
+    throw new FocusGuardError('VALIDATION_ERROR', 'Choose a valid task status.', 'status');
+  }
+  const plannedDate = input.plannedDate ?? null;
+  if (plannedDate !== null && !/^\d{4}-\d{2}-\d{2}$/.test(plannedDate)) {
+    throw new FocusGuardError('VALIDATION_ERROR', 'Choose a valid planned date.', 'plannedDate');
+  }
+  const estimatedMinutes = input.estimatedMinutes ?? null;
+  if (estimatedMinutes !== null && (!Number.isInteger(estimatedMinutes) || estimatedMinutes < 1 || estimatedMinutes > 1440)) {
+    throw new FocusGuardError('VALIDATION_ERROR', 'Estimated duration must be between 1 and 1440 minutes.', 'estimatedMinutes');
+  }
 
   return {
     title,
@@ -131,6 +148,11 @@ export function normalizeTaskInput(
     category: input.category,
     priority,
     reminderAt,
+    plannedDate,
+    sessionId: input.sessionId ?? null,
+    sessionLabel: input.sessionLabel ?? null,
+    estimatedMinutes,
+    status,
   };
 }
 

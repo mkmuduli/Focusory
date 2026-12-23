@@ -103,7 +103,7 @@ function Frame({ children }: { children: ReactNode }) {
         <BrandHeader />
         <main className="flex flex-1 flex-col justify-center py-8">{children}</main>
         <footer className="border-t border-slate-200/70 pt-4 text-[11px] leading-relaxed text-slate-500 dark:border-white/[0.06] dark:text-slate-400">
-          MindGate runs entirely in your browser. Blocked attempts are counted on this device, never uploaded.
+          Focusory runs entirely in your browser. Blocked attempts are counted on this device, never uploaded.
         </footer>
       </div>
     </div>
@@ -160,7 +160,7 @@ export function BlockedPage() {
             Checking your focus rules…
           </p>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            This page stays on MindGate while your policy is evaluated.
+            This page stays on Focusory while your policy is evaluated.
           </p>
         </div>
       </Frame>
@@ -181,7 +181,7 @@ export function BlockedPage() {
             {state.message}
           </p>
           <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-            This tab does not link back to the site you tried to open. Try again, or open MindGate settings if the
+            This tab does not link back to the site you tried to open. Try again, or open Focusory settings if the
             problem continues.
           </p>
           <div className="mt-5 flex flex-col justify-center gap-2 sm:flex-row">
@@ -193,7 +193,7 @@ export function BlockedPage() {
               onClick={() => openExtensionTab('settings')}
               icon={<Icon name="settings" size={15} />}
             >
-              Open MindGate
+              Open Focusory
             </Button>
           </div>
         </div>
@@ -229,7 +229,7 @@ export function BlockedPage() {
               onClick={() => openExtensionTab('dashboard')}
               icon={<Icon name="shield" size={15} />}
             >
-              Open MindGate
+              Open Focusory
             </Button>
           </div>
         </div>
@@ -279,7 +279,7 @@ export function BlockedPage() {
         <TaskCaptureForm context={context} attemptedUrl={attemptedUrl} schedules={schedules} />
 
         <p className="px-1 text-center text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
-          Blocking is enforced by MindGate at the browser level. Opening MindGate settings requires your admin
+          Blocking is enforced by Focusory at the browser level. Opening Focusory settings requires your admin
           password for any change.
         </p>
       </div>

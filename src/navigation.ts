@@ -5,6 +5,7 @@ export type SectionId =
   | 'dashboard'
   | 'websites'
   | 'schedules'
+  | 'plan-tasks'
   | 'tasks'
   | 'breaks'
   | 'holidays'
@@ -43,10 +44,17 @@ export const NAV_SECTIONS: readonly NavSection[] = [
   },
   {
     id: 'tasks',
-    label: 'Tasks',
-    shortLabel: 'Tasks',
+    label: 'Distraction Inbox',
+    shortLabel: 'Inbox',
     icon: 'tasks',
     description: 'Distractions converted into an actionable inbox',
+  },
+  {
+    id: 'plan-tasks',
+    label: 'Plan Tasks',
+    shortLabel: 'Plan Tasks',
+    icon: 'tasks',
+    description: 'Plan date-specific tasks for your focus sessions',
   },
   {
     id: 'breaks',

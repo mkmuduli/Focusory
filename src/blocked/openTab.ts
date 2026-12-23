@@ -1,5 +1,5 @@
-/** Opens one of MindGate's own pages (dashboard, inbox) in a full browser tab. */
-export function openExtensionTab(section: 'dashboard' | 'tasks' | 'settings'): void {
+/** Opens one of Focusory's own pages (dashboard, inbox) in a full browser tab. */
+export function openExtensionTab(section: 'dashboard' | 'tasks' | 'plan-tasks' | 'settings'): void {
   const url = chrome.runtime.getURL(`index.html?view=tab#${section}`);
   try {
     if (typeof chrome !== 'undefined' && chrome.tabs?.create) {

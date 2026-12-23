@@ -122,7 +122,7 @@ function worldTasks(): DistractionTask[] {
 function InboxGate() {
   const { snapshot, error } = useExtension();
   if (error) return <p role="alert">{error}</p>;
-  if (!snapshot) return <p>Loading FocusGuard…</p>;
+  if (!snapshot) return <p>Loading Focusory…</p>;
   return <TaskInbox />;
 }
 

@@ -230,7 +230,7 @@ export class FocusGuardRuntime {
         try {
           await this.gateway.openTab(this.gateway.getExtensionUrl('index.html?view=tab#onboarding'));
         } catch (error) {
-          console.warn('MindGate could not open the setup tab.', error);
+          console.warn('Focusory could not open the setup tab.', error);
         }
       }
       if (result.stateChanged || result.authChanged) await this.gateway.broadcast();
@@ -306,7 +306,7 @@ export class FocusGuardRuntime {
       try {
         await this.gateway.openTab(this.gateway.getExtensionUrl('index.html?view=tab#tasks'));
       } catch (error) {
-        console.warn('MindGate could not open the task inbox.', error);
+        console.warn('Focusory could not open the task inbox.', error);
       }
     });
   }
@@ -315,7 +315,7 @@ export class FocusGuardRuntime {
     try {
       await this.runExclusive(task);
     } catch (error) {
-      console.error('MindGate background event failed.', error);
+      console.error('Focusory background event failed.', error);
     }
   }
 
@@ -327,7 +327,7 @@ export class FocusGuardRuntime {
       return { ok: true, data };
     } catch (error) {
       if (!(error instanceof FocusGuardError)) {
-        console.error('MindGate background request failed.', error);
+        console.error('Focusory background request failed.', error);
       }
       const safe = error instanceof FocusGuardError ? error : toFocusGuardError(error);
       try {
@@ -342,7 +342,7 @@ export class FocusGuardRuntime {
           message:
             error instanceof FocusGuardError
               ? error.message
-              : 'Something went wrong in MindGate. Please try again.',
+              : 'Something went wrong in Focusory. Please try again.',
           ...(safe.field ? { field: safe.field } : {}),
         },
       };
@@ -472,7 +472,7 @@ export class FocusGuardRuntime {
         if (state.websites.length + additions.length > MAX_WEBSITE_RULES) {
           throw new FocusGuardError(
             'VALIDATION_ERROR',
-            `MindGate supports up to ${MAX_WEBSITE_RULES} website rules.`,
+            `Focusory supports up to ${MAX_WEBSITE_RULES} website rules.`,
             'domain',
           );
         }
@@ -608,9 +608,8 @@ export class FocusGuardRuntime {
         const task: DistractionTask = {
           id: this.uuid(),
           ...normalized,
-          status: 'pending',
           createdAt: now.toISOString(),
-          completedAt: null,
+          completedAt: normalized.status === 'completed' ? now.toISOString() : null,
           remindedAt: null,
           updatedAt: now.toISOString(),
         };
@@ -621,7 +620,15 @@ export class FocusGuardRuntime {
 
       case 'UPDATE_TASK': {
         const existing = this.findTask(state, message.id);
-        const normalized = normalizeTaskInput(message.input as TaskInput, now, existing.reminderAt);
+        const editInput = message.input as TaskInput;
+        const normalized = normalizeTaskInput({
+          ...editInput,
+          plannedDate: editInput.plannedDate === undefined ? existing.plannedDate : editInput.plannedDate,
+          sessionId: editInput.sessionId === undefined ? existing.sessionId : editInput.sessionId,
+          sessionLabel: editInput.sessionLabel === undefined ? existing.sessionLabel : editInput.sessionLabel,
+          estimatedMinutes: editInput.estimatedMinutes === undefined ? existing.estimatedMinutes : editInput.estimatedMinutes,
+          status: editInput.status ?? existing.status,
+        }, now, existing.reminderAt);
         const reminderChanged = normalized.reminderAt !== existing.reminderAt;
         existing.title = normalized.title;
         existing.description = normalized.description;
@@ -630,6 +637,12 @@ export class FocusGuardRuntime {
         existing.category = normalized.category;
         existing.priority = normalized.priority;
         existing.reminderAt = normalized.reminderAt;
+        existing.plannedDate = normalized.plannedDate;
+        existing.sessionId = normalized.sessionId;
+        existing.sessionLabel = normalized.sessionLabel;
+        existing.estimatedMinutes = normalized.estimatedMinutes;
+        existing.status = normalized.status;
+        if (normalized.status === 'completed') existing.completedAt = existing.completedAt ?? now.toISOString();
         if (reminderChanged) existing.remindedAt = null;
         existing.updatedAt = now.toISOString();
         await this.saveState(state, now);
@@ -985,7 +998,7 @@ export class FocusGuardRuntime {
         buildPomodoroNotification(kind, session),
       );
     } catch (error) {
-      console.warn('MindGate could not display a Pomodoro notification.', error);
+      console.warn('Focusory could not display a Pomodoro notification.', error);
     }
   }
 
@@ -1015,7 +1028,7 @@ export class FocusGuardRuntime {
     if (state.websites.length >= MAX_WEBSITE_RULES) {
       throw new FocusGuardError(
         'VALIDATION_ERROR',
-        `MindGate supports up to ${MAX_WEBSITE_RULES} website rules.`,
+        `Focusory supports up to ${MAX_WEBSITE_RULES} website rules.`,
         'domain',
       );
     }
@@ -1023,7 +1036,7 @@ export class FocusGuardRuntime {
     if (!granted) {
       throw new FocusGuardError(
         'HOST_PERMISSION_REQUIRED',
-        'Allow MindGate to access this website in the browser prompt before adding it.',
+        'Allow Focusory to access this website in the browser prompt before adding it.',
         'domain',
       );
     }
@@ -1200,7 +1213,7 @@ export class FocusGuardRuntime {
     try {
       ruleSync = await syncDynamicRules(this.gateway, policy.blockedDomains);
     } catch (error) {
-      console.warn('MindGate could not synchronize blocking rules. It will retry on the next tick.', error);
+      console.warn('Focusory could not synchronize blocking rules. It will retry on the next tick.', error);
     }
 
     if (options.enforceTabs && policy.blockedDomains.length > 0) {
@@ -1222,7 +1235,7 @@ export class FocusGuardRuntime {
       try {
         await this.gateway.createNotification(pending.id, pending.options);
       } catch (error) {
-        console.warn('MindGate could not display a notification.', error);
+        console.warn('Focusory could not display a notification.', error);
       }
     }
 
@@ -1284,7 +1297,7 @@ export class FocusGuardRuntime {
         await this.gateway.clearAlarm(ALARM_AUTH_LOCK);
       }
     } catch (error) {
-      console.warn('MindGate could not schedule background alarms.', error);
+      console.warn('Focusory could not schedule background alarms.', error);
     }
   }
 
@@ -1296,15 +1309,15 @@ export class FocusGuardRuntime {
   ): Promise<void> {
     const configured = Boolean(state.settings.passwordHash) && state.meta.onboardingComplete;
     if (!configured) {
-      await this.gateway.setBadge('', '#059669', 'MindGate — Finish setup');
+      await this.gateway.setBadge('', '#059669', 'Focusory — Finish setup');
       return;
     }
     if (policy.isHoliday) {
-      await this.gateway.setBadge('', '#0ea5e9', 'MindGate — Holiday: schedules suspended');
+      await this.gateway.setBadge('', '#0ea5e9', 'Focusory — Holiday: schedules suspended');
       return;
     }
     if (policy.mode === 'break' && policy.activeBreak) {
-      await this.gateway.setBadge('BRK', '#d97706', 'MindGate — Break in progress');
+      await this.gateway.setBadge('BRK', '#d97706', 'Focusory — Break in progress');
       return;
     }
     if (policy.mode === 'focus' && policy.activePomodoro) {
@@ -1315,7 +1328,7 @@ export class FocusGuardRuntime {
       await this.gateway.setBadge(
         remainingMinutes > 0 ? String(Math.min(999, remainingMinutes)) : 'FOC',
         '#059669',
-        `MindGate — Pomodoro focus · ${remainingMinutes} min until break`,
+        `Focusory — Pomodoro focus · ${remainingMinutes} min until break`,
       );
       return;
     }
@@ -1324,8 +1337,8 @@ export class FocusGuardRuntime {
         '',
         '#059669',
         policy.reason === 'free-strict'
-          ? 'MindGate — Free time · strict restrictions active'
-          : 'MindGate — Free time',
+          ? 'Focusory — Free time · strict restrictions active'
+          : 'Focusory — Free time',
       );
       return;
     }
@@ -1336,14 +1349,14 @@ export class FocusGuardRuntime {
       await this.gateway.setBadge(
         count > 0 ? String(count) : 'ON',
         '#059669',
-        `MindGate — Learning mode · ${count} ${count === 1 ? 'site' : 'sites'} restricted`,
+        `Focusory — Learning mode · ${count} ${count === 1 ? 'site' : 'sites'} restricted`,
       );
       return;
     }
     await this.gateway.setBadge(
       count > 0 ? String(count) : 'JOB',
       '#2563eb',
-      `MindGate — Job search mode · ${count} ${count === 1 ? 'site' : 'sites'} restricted`,
+      `Focusory — Job search mode · ${count} ${count === 1 ? 'site' : 'sites'} restricted`,
     );
   }
 

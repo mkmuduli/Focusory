@@ -9,7 +9,7 @@ import type {
 
 /**
  * In-memory RuntimeGateway used by runtime tests. It models the subset of
- * browser behaviour FocusGuard relies on (storage, dynamic rules, alarms,
+ * browser behaviour Focusory relies on (storage, dynamic rules, alarms,
  * optional host permissions, notifications, tabs) without a real browser.
  */
 export class FakeGateway implements RuntimeGateway {

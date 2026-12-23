@@ -175,7 +175,7 @@ export function DashboardPage({ onNavigate }: { onNavigate: (section: SectionId)
 
       {snapshot.storageRecoveredAt ? (
         <Notice tone="warning" icon="alert">
-          MindGate found unreadable local data on {formatDateTimeLocal(snapshot.storageRecoveredAt)} and started
+          Focusory found unreadable local data on {formatDateTimeLocal(snapshot.storageRecoveredAt)} and started
           with a clean state. A backup of the unreadable record was kept in extension storage.
         </Notice>
       ) : null}
@@ -189,7 +189,7 @@ export function DashboardPage({ onNavigate }: { onNavigate: (section: SectionId)
                   ? '1 website cannot be blocked'
                   : `${missingAccess.length} websites cannot be blocked`}
               </strong>{' '}
-              because Brave has not granted MindGate browser access
+              because Brave has not granted Focusory browser access
               {policy.blockedDomains.some((entry) => missingDomains.includes(entry.domain)) &&
               policy.blockedDomains.length > 0
                 ? ', including sites that should be restricted right now'
@@ -307,7 +307,7 @@ export function DashboardPage({ onNavigate }: { onNavigate: (section: SectionId)
         </div>
         <p className="mt-2.5 text-[10.5px] leading-relaxed text-slate-500 dark:text-slate-400">
           Blocked counts are prevented visits, not minutes lost. Learning time is protected time that was scheduled
-          and elapsed — MindGate cannot measure attention or learning quality.
+          and elapsed — Focusory cannot measure attention or learning quality.
         </p>
       </section>
 

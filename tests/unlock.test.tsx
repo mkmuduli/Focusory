@@ -111,7 +111,7 @@ describe('UnlockModal', () => {
     await user.click(within(dialog).getByRole('button', { name: /Unlock settings/ }));
     expect(
       await within(dialog).findByText(
-        'MindGate’s background service is unavailable. Close and reopen the extension.',
+        'Focusory’s background service is unavailable. Close and reopen the extension.',
       ),
     ).toBeInTheDocument();
     expect(requestsOfType(chrome, 'UNLOCK')).toHaveLength(1);
@@ -354,7 +354,7 @@ describe('AdminGuardProvider protected actions', () => {
     world.chrome.runtime.sendMessage.mockImplementation(async (raw: { type: string }) => {
       if (raw.type === 'GET_STATE') return ok(world.snapshotRef.current);
       if (raw.type === 'SET_STRICT_MODE') {
-        return fail('STORAGE_ERROR', 'MindGate could not save your settings.');
+        return fail('STORAGE_ERROR', 'Focusory could not save your settings.');
       }
       throw new Error(`Unexpected request ${raw.type}`);
     });
@@ -363,7 +363,7 @@ describe('AdminGuardProvider protected actions', () => {
 
     await waitFor(() =>
       expect(screen.getByLabelText('Outcome')).toHaveTextContent(
-        'error:MindGate could not save your settings.',
+        'error:Focusory could not save your settings.',
       ),
     );
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();

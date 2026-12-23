@@ -9,7 +9,7 @@ import { App, type ViewMode } from './popup/App';
 
 /**
  * The same bundle serves the toolbar popup (400×600) and full-page tabs opened
- * by MindGate (onboarding, notification clicks). `chrome.tabs.getCurrent()`
+ * by Focusory (onboarding, notification clicks). `chrome.tabs.getCurrent()`
  * resolves to undefined only in non-tab contexts such as the action popup.
  */
 async function detectViewMode(): Promise<ViewMode> {
@@ -29,7 +29,7 @@ async function detectViewMode(): Promise<ViewMode> {
 
 async function bootstrap(): Promise<void> {
   const container = document.getElementById('root');
-  if (!container) throw new Error('MindGate root element is missing.');
+  if (!container) throw new Error('Focusory root element is missing.');
   const mode = await detectViewMode();
   createRoot(container).render(
     <StrictMode>

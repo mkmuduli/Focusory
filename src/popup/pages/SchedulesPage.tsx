@@ -132,7 +132,7 @@ export function SchedulesPage() {
           <EmptyState
             icon="calendar"
             title="No sessions yet"
-            description="Without a recurring session, MindGate stays in free time. Add a learning or job-search window so restrictions switch on automatically."
+            description="Without a recurring session, Focusory stays in free time. Add a learning or job-search window so restrictions switch on automatically."
             action={
               <Button variant="primary" size="sm" icon={<Icon name="plus" size={15} />} onClick={openCreate}>
                 Add your first session

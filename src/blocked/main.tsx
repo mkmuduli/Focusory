@@ -5,7 +5,7 @@ import { ErrorBoundary } from '../components/ErrorBoundary';
 import { BlockedPage } from './BlockedPage';
 
 const container = document.getElementById('root');
-if (!container) throw new Error('MindGate blocked page root element is missing.');
+if (!container) throw new Error('Focusory blocked page root element is missing.');
 
 createRoot(container).render(
   <StrictMode>
