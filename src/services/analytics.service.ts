@@ -118,7 +118,7 @@ export function computeLearningForDay(
   let sessions = 0;
 
   for (const schedule of schedules) {
-    if (!schedule.enabled || schedule.type !== 'learning') continue;
+    if (!schedule.enabled || (schedule.type !== 'learning' && schedule.type !== 'focus')) continue;
 
     // Part of an overnight session that began yesterday and continues today.
     const fromYesterday = getOccurrenceStartingOn(schedule, previousKey);

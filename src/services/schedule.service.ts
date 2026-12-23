@@ -11,8 +11,9 @@ import {
 } from '../utils/date';
 import { FocusGuardError } from '../utils/id';
 
-export const SCHEDULE_TYPES: readonly ScheduleType[] = ['learning', 'job-search'];
-export const SCHEDULE_TYPE_LABELS: Record<ScheduleType, string> = {
+export const SCHEDULE_TYPES: readonly ScheduleType[] = ['focus', 'learning', 'job-search'];
+export const SCHEDULE_TYPE_LABELS: Partial<Record<ScheduleType, string>> = {
+  focus: 'Focus Mode',
   learning: 'Learning',
   'job-search': 'Job Search',
 };
@@ -86,6 +87,7 @@ export function validateScheduleInput(
   input: ScheduleInput,
   existingSchedules: readonly Schedule[],
   excludeId?: string,
+  validTypes: readonly ScheduleType[] = SCHEDULE_TYPES,
 ): ScheduleInput {
   const name = input.name.trim();
   if (!name) {
@@ -94,7 +96,7 @@ export function validateScheduleInput(
   if (name.length > 60) {
     throw new FocusGuardError('VALIDATION_ERROR', 'Session names can be at most 60 characters.', 'name');
   }
-  if (!SCHEDULE_TYPES.includes(input.type)) {
+  if (!validTypes.includes(input.type)) {
     throw new FocusGuardError('VALIDATION_ERROR', 'Choose a valid session type.', 'type');
   }
   if (!Array.isArray(input.daysOfWeek) || input.daysOfWeek.length === 0) {
@@ -127,6 +129,8 @@ export function validateScheduleInput(
     startTime: input.startTime,
     endTime: input.endTime,
     enabled: input.enabled,
+    allowedCategories: [],
+    allowedWebsiteIds: [],
   };
 
   if (normalized.enabled) {
@@ -179,9 +183,10 @@ export function getActiveSchedules(schedules: readonly Schedule[], now: Date): S
  */
 export function selectPrimarySchedule(activeSchedules: readonly Schedule[]): Schedule | null {
   return (
+    activeSchedules.find((schedule) => schedule.type === 'focus') ??
     activeSchedules.find((schedule) => schedule.type === 'learning') ??
     activeSchedules.find((schedule) => schedule.type === 'job-search') ??
-    null
+    activeSchedules[0] ?? null
   );
 }
 
@@ -237,7 +242,8 @@ export function getNextWindowStart(
   for (let offset = 0; offset <= 8; offset += 1) {
     const key = addDaysToKey(todayKey, offset);
     for (const schedule of schedules) {
-      if (!schedule.enabled || schedule.type !== type) continue;
+      const typeMatches = schedule.type === type || (type === 'focus' && schedule.type === 'learning');
+      if (!schedule.enabled || !typeMatches) continue;
       const occurrence = getOccurrenceStartingOn(schedule, key);
       if (!occurrence || occurrence.start.getTime() <= now.getTime()) continue;
       if (!best || occurrence.start.getTime() < best.start.getTime()) {

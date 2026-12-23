@@ -3,10 +3,9 @@ import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { FormField } from '../../components/ui/FormField';
 import { Modal } from '../../components/ui/Modal';
-import { Segmented } from '../../components/ui/Segmented';
 import { Toggle } from '../../components/ui/Toggle';
 import { isOvernightSchedule } from '../../services/schedule.service';
-import type { Schedule, ScheduleInput, ScheduleType } from '../../types';
+import type { SessionTypeDefinition, Schedule, ScheduleInput, ScheduleType } from '../../types';
 import { dateKeyToDate, formatTimeLocal, parseTimeString, WEEKDAY_NAMES, WEEKDAY_SHORT } from '../../utils/date';
 import { cn } from '../../utils/cn';
 import { errorField, errorMessage } from '../../utils/errors';
@@ -20,6 +19,7 @@ export interface ScheduleFormProps {
   onClose: () => void;
   /** Performs the protected save. Rejections are mapped to field errors. */
   onSave: (input: ScheduleInput) => Promise<void>;
+  sessionTypes?: readonly SessionTypeDefinition[];
 }
 
 type FieldErrors = Partial<Record<'name' | 'daysOfWeek' | 'startTime' | 'endTime' | 'time' | 'form', string>>;
@@ -47,11 +47,11 @@ function weekdaySummary(days: readonly number[]): string {
   return '';
 }
 
-export function ScheduleForm({ open, schedule, onClose, onSave }: ScheduleFormProps) {
+export function ScheduleForm({ open, schedule, onClose, onSave, sessionTypes = [] }: ScheduleFormProps) {
   const formId = useId();
   const nameId = useId();
   const [name, setName] = useState('');
-  const [type, setType] = useState<ScheduleType>('learning');
+  const [type, setType] = useState<ScheduleType>('focus');
   const [days, setDays] = useState<number[]>([1, 2, 3, 4, 5]);
   const [startTime, setStartTime] = useState('06:00');
   const [endTime, setEndTime] = useState('08:00');
@@ -72,7 +72,7 @@ export function ScheduleForm({ open, schedule, onClose, onSave }: ScheduleFormPr
       setEnabled(schedule.enabled);
     } else {
       setName('');
-      setType('learning');
+      setType('focus');
       setDays([1, 2, 3, 4, 5]);
       setStartTime('06:00');
       setEndTime('08:00');
@@ -178,22 +178,15 @@ export function ScheduleForm({ open, schedule, onClose, onSave }: ScheduleFormPr
 
         <div>
           <span className="label">Session type</span>
-          <Segmented<ScheduleType>
-            ariaLabel="Session type"
-            value={type}
-            onChange={(next) => {
-              setType(next);
-              setErrors((current) => ({ ...current, form: undefined }));
-            }}
-            options={[
-              { value: 'learning', label: 'Learning · block everything' },
-              { value: 'job-search', label: 'Job search · allow job sites' },
-            ]}
-          />
+          <select aria-label="Session type" className="input mt-1" value={type} onChange={(event) => setType(event.target.value)}>
+            {sessionTypes.map((sessionType) => <option key={sessionType.id} value={sessionType.id}>{sessionType.name}</option>)}
+          </select>
           <p className="field-hint">
-            {type === 'learning'
-              ? 'Learning sessions block every enabled website, including job-search sites.'
-              : 'Job-search sessions keep job-search sites open and block all other enabled categories.'}
+            {type === 'focus' || type === 'learning'
+              ? 'Focus Mode blocks every enabled website.'
+              : sessionTypes.find((item) => item.id === type)?.allowedCategories.length || sessionTypes.find((item) => item.id === type)?.allowedWebsiteIds.length
+                ? 'The selected type keeps its allowed categories and sites open, and blocks the rest.'
+                : 'Job Search keeps job-search sites open and blocks other enabled categories.'}
           </p>
         </div>
 

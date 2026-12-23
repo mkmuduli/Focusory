@@ -1,4 +1,4 @@
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 5;
 
 export type WebsiteCategory = 'entertainment' | 'social-media' | 'job-search' | 'other';
 
@@ -12,12 +12,12 @@ export type TaskCategory =
 
 export type TaskPriority = 'low' | 'medium' | 'high';
 export type TaskStatus = 'pending' | 'in-progress' | 'completed' | 'skipped' | 'postponed';
-export type ScheduleType = 'learning' | 'job-search';
+export type ScheduleType = string;
 export type BreakStatus = 'active' | 'completed' | 'ended-early';
 export type BreakSource = 'manual' | 'pomodoro';
 export type FreeTimePolicy = 'relaxed' | 'strict';
 export type ThemePreference = 'dark' | 'light';
-export type FocusMode = 'learning' | 'job-search' | 'focus' | 'break' | 'free';
+export type FocusMode = 'learning' | 'job-search' | 'custom' | 'focus' | 'break' | 'free';
 export type PomodoroPhase = 'focus' | 'break';
 export type PomodoroStatus = 'active' | 'paused' | 'completed' | 'interrupted';
 
@@ -41,6 +41,18 @@ export interface Schedule {
   endTime: string;
   enabled: boolean;
   createdAt: string;
+  /** Allowed categories and individual sites for custom modes. */
+  allowedCategories?: WebsiteCategory[];
+  allowedWebsiteIds?: string[];
+}
+
+export interface SessionTypeDefinition {
+  id: string;
+  name: string;
+  allowedCategories: WebsiteCategory[];
+  allowedWebsiteIds: string[];
+  createdAt: string;
+  builtIn: 'focus' | 'job-search' | null;
 }
 
 export interface DistractionTask {
@@ -170,6 +182,7 @@ export interface PersistedState {
   settings: AdministratorSettings;
   websites: WebsiteRule[];
   schedules: Schedule[];
+  sessionTypes: SessionTypeDefinition[];
   tasks: DistractionTask[];
   breaks: BreakSession[];
   holidays: Holiday[];
@@ -188,13 +201,16 @@ export type PolicyReason =
   | 'holiday'
   | 'break'
   | 'pomodoro-focus'
+  | 'focus-schedule'
   | 'learning-schedule'
   | 'job-search-schedule'
+  | 'custom-schedule'
   | 'free-relaxed'
   | 'free-strict';
 
 export interface PolicyResult {
   mode: FocusMode;
+  modeLabel?: string;
   reason: PolicyReason;
   isHoliday: boolean;
   holiday: Holiday | null;
@@ -228,6 +244,7 @@ export interface AppSnapshot {
   settings: PublicSettings;
   websites: WebsiteRule[];
   schedules: Schedule[];
+  sessionTypes: SessionTypeDefinition[];
   tasks: DistractionTask[];
   breaks: BreakSession[];
   holidays: Holiday[];
@@ -310,6 +327,7 @@ export interface BlockedContext {
   websiteName: string;
   category: WebsiteCategory | null;
   mode: FocusMode;
+  modeLabel?: string;
   reason: PolicyReason;
   isHoliday: boolean;
   scheduleName: string | null;
@@ -326,6 +344,14 @@ export interface ScheduleInput {
   startTime: string;
   endTime: string;
   enabled: boolean;
+  allowedCategories?: WebsiteCategory[];
+  allowedWebsiteIds?: string[];
+}
+
+export interface SessionTypeInput {
+  name: string;
+  allowedCategories: WebsiteCategory[];
+  allowedWebsiteIds: string[];
 }
 
 export interface TaskInput {

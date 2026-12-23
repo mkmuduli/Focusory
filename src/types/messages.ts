@@ -6,6 +6,8 @@ import type {
   BlockedContext,
   BreakPolicy,
   BreakSession,
+  SessionTypeDefinition,
+  SessionTypeInput,
   DistractionTask,
   FreeTimePolicy,
   Holiday,
@@ -32,6 +34,8 @@ export interface RequestPayloads {
   SET_WEBSITE_ENABLED: { id: string; enabled: boolean };
   REMOVE_WEBSITE: { id: string };
   CREATE_SCHEDULE: { input: ScheduleInput };
+  SAVE_SESSION_TYPE: { id?: string; input: SessionTypeInput };
+  DELETE_SESSION_TYPE: { id: string };
   UPDATE_SCHEDULE: { id: string; input: ScheduleInput };
   DELETE_SCHEDULE: { id: string };
   SET_SCHEDULE_ENABLED: { id: string; enabled: boolean };
@@ -73,6 +77,8 @@ export interface ResponseData {
   SET_WEBSITE_ENABLED: WebsiteRule;
   REMOVE_WEBSITE: { id: string; domain: string };
   CREATE_SCHEDULE: Schedule;
+  SAVE_SESSION_TYPE: SessionTypeDefinition;
+  DELETE_SESSION_TYPE: undefined;
   UPDATE_SCHEDULE: Schedule;
   DELETE_SCHEDULE: undefined;
   SET_SCHEDULE_ENABLED: Schedule;

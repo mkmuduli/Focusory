@@ -329,7 +329,7 @@ export function WebsitesPage() {
             <EmptyState
               icon="globe"
               title="No websites restricted yet"
-              description="Add the sites that usually pull you away. They are only blocked while a learning session, strict free time, or another protected window is active."
+              description="Add the sites that usually pull you away. They are blocked during Focus Mode, strict free time, or other protected windows unless a schedule type allows them."
             />
           </div>
         ) : filtered.length === 0 ? (

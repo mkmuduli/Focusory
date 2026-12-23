@@ -25,23 +25,33 @@ export function getModeVisual(policy: PolicyResult): ModeVisual {
     };
   }
   switch (policy.mode) {
+    case 'focus':
     case 'learning':
       return {
-        label: 'Learning mode',
-        shortLabel: 'Learning',
+        label: policy.reason === 'pomodoro-focus' ? 'Focus Session' : policy.modeLabel ?? 'Focus Mode',
+        shortLabel: policy.reason === 'pomodoro-focus' ? 'Focus' : policy.modeLabel ?? 'Focus',
         tone: 'green',
-        icon: 'book',
-        headline: policy.activeSchedule?.name ?? 'Learning mode',
-        support: 'Distracting sites are blocked. Capture what you wanted to do and stay with your session.',
+        icon: policy.reason === 'pomodoro-focus' ? 'timer' : 'book',
+        headline: policy.activeSchedule?.name ?? policy.modeLabel ?? 'Focus Mode',
+        support: 'Configured websites are blocked during this focus session.',
       };
     case 'job-search':
       return {
-        label: 'Job search mode',
-        shortLabel: 'Job search',
+        label: policy.modeLabel ?? 'Job Search',
+        shortLabel: policy.modeLabel ?? 'Job Search',
         tone: 'blue',
         icon: 'briefcase',
         headline: policy.activeSchedule?.name ?? 'Job search mode',
         support: 'Job-search sites are open. Other restricted categories stay blocked.',
+      };
+    case 'custom':
+      return {
+        label: policy.modeLabel ?? 'Session',
+        shortLabel: policy.modeLabel ?? 'Session',
+        tone: 'violet',
+        icon: 'settings',
+        headline: policy.activeSchedule?.name ?? policy.modeLabel ?? 'Session',
+        support: 'This mode allows the selected categories and sites and blocks the rest.',
       };
     case 'break':
       return {

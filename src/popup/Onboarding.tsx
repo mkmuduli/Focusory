@@ -370,7 +370,7 @@ function SetupStep({ onFinished }: { onFinished: () => void }) {
           <div>
             <h2 className="section-title">2 · Add focus sessions</h2>
             <p className="mt-1 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
-              Learning sessions block every enabled site. Job-search sessions keep job-search sites open.
+              Focus Mode blocks every enabled site. Other schedule types use their configured allowances.
             </p>
           </div>
           <Button
@@ -396,18 +396,18 @@ function SetupStep({ onFinished }: { onFinished: () => void }) {
               >
                 <span
                   className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
-                    schedule.type === 'learning'
+                    schedule.type === 'focus' || schedule.type === 'learning'
                       ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300'
                       : 'bg-sky-100 text-sky-700 dark:bg-sky-400/10 dark:text-sky-300'
                   }`}
                 >
-                  <Icon name={schedule.type === 'learning' ? 'book' : 'briefcase'} size={15} />
+                  <Icon name={schedule.type === 'focus' || schedule.type === 'learning' ? 'book' : schedule.type === 'job-search' ? 'briefcase' : 'settings'} size={15} />
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-xs font-bold text-slate-900 dark:text-white">{schedule.name}</p>
                   <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
                     {formatScheduleDays(schedule.daysOfWeek)} · <span className="mono">{scheduleTimeRange(schedule)}</span>{' '}
-                    · {SCHEDULE_TYPE_LABELS[schedule.type]}
+                    · {snapshot?.sessionTypes.find((type) => type.id === schedule.type)?.name ?? SCHEDULE_TYPE_LABELS[schedule.type] ?? schedule.type}
                   </p>
                 </div>
                 {!schedule.enabled ? <Badge tone="slate">Paused</Badge> : null}
@@ -437,6 +437,7 @@ function SetupStep({ onFinished }: { onFinished: () => void }) {
       <ScheduleForm
         open={scheduleFormOpen}
         schedule={null}
+        sessionTypes={snapshot?.sessionTypes ?? []}
         onClose={() => setScheduleFormOpen(false)}
         onSave={handleSaveSchedule}
       />

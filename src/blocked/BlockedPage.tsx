@@ -27,6 +27,8 @@ function describeBlockReason(context: BlockedContext): string {
       return context.scheduleName
         ? `“${context.scheduleName}” is a job-search window, so only job-search sites are open. This one is not on that list.`
         : 'A job-search window is open, so only job-search sites are available. This one is not on that list.';
+    case 'custom-schedule':
+      return `“${context.scheduleName ?? 'Schedule type'}” is active. This website is not included in its allowed categories or sites.`;
     case 'pomodoro-focus':
       return 'Your Pomodoro focus session is in progress. Sites you chose to restrict stay blocked until the focus timer ends and your break begins.';
     case 'free-strict':
@@ -50,7 +52,7 @@ function badgePolicyForContext(context: BlockedContext): PolicyResult {
     ? {
         id: 'blocked-page-context',
         name: context.scheduleName,
-        type: context.mode === 'job-search' ? 'job-search' : 'learning',
+        type: context.mode === 'job-search' ? 'job-search' : context.mode === 'focus' ? 'focus' : 'custom',
         daysOfWeek: [],
         startTime: '00:00',
         endTime: '00:00',
@@ -60,6 +62,7 @@ function badgePolicyForContext(context: BlockedContext): PolicyResult {
     : null;
   return {
     mode: context.mode,
+    modeLabel: context.modeLabel,
     reason: context.reason,
     isHoliday: context.isHoliday,
     holiday: null,

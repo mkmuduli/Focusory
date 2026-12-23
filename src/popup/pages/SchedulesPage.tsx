@@ -6,13 +6,14 @@ import { Icon } from '../../components/ui/Icon';
 import { Notice } from '../../components/ui/Notice';
 import { Toggle } from '../../components/ui/Toggle';
 import { ConfirmDialog } from '../../features/common/ConfirmDialog';
+import { SessionTypeDefinitionsPanel } from '../../features/schedules/SessionTypeDefinitionsPanel';
 import { formatClockTime, ScheduleForm } from '../../features/schedules/ScheduleForm';
 import { useAdminGuard } from '../../hooks/AdminGuardProvider';
 import { useAppSnapshot, useExtension } from '../../hooks/ExtensionProvider';
 import { useToast } from '../../hooks/ToastProvider';
 import { api } from '../../services/messaging.service';
 import { formatScheduleDays, isOvernightSchedule, SCHEDULE_TYPE_LABELS } from '../../services/schedule.service';
-import type { Schedule, ScheduleInput } from '../../types';
+import type { SessionTypeDefinition, SessionTypeInput, Schedule, ScheduleInput } from '../../types';
 import { errorMessage } from '../../utils/errors';
 import { PageHeader } from './PageHeader';
 
@@ -67,6 +68,19 @@ export function SchedulesPage() {
     throw result.error;
   };
 
+  const handleSaveMode = async (id: string | undefined, input: SessionTypeInput) => {
+    const result = await runProtected(() => api.saveSessionTypeDefinition(input, id));
+    if (result.status === 'success') { await refresh(); toast.success(id ? 'Schedule type updated.' : 'Schedule type created.'); return; }
+    if (result.status === 'cancelled') throw new Error('Administrator unlock was cancelled.');
+    throw result.error;
+  };
+
+  const handleDeleteMode = async (mode: SessionTypeDefinition) => {
+    const result = await runProtected(() => api.deleteSessionTypeDefinition(mode.id));
+    if (result.status === 'success') { await refresh(); toast.success('Schedule type deleted.'); }
+    else if (result.status === 'error') toast.error(errorMessage(result.error));
+  };
+
   const handleToggle = async (schedule: Schedule, next: boolean) => {
     setBusyId(schedule.id);
     const result = await runProtected(() => api.setScheduleEnabled(schedule.id, next));
@@ -106,7 +120,7 @@ export function SchedulesPage() {
     <div className="space-y-4">
       <PageHeader
         title="Schedules"
-        subtitle="Recurring learning and job-search windows. Sessions never overlap."
+        subtitle="Recurring windows use reusable schedule types. Sessions never overlap."
         actions={
           <Button variant="primary" size="sm" icon={<Icon name="plus" size={15} />} onClick={openCreate}>
             New session
@@ -116,10 +130,12 @@ export function SchedulesPage() {
 
       <Notice tone="info" icon="info">
         <span>
-          Learning windows block every enabled website. Job-search windows keep job-search sites open and block
-          the rest. {freeTimeCopy}
+          Focus Mode blocks every enabled website. Other schedule types keep their selected categories and sites open.
+          {` ${freeTimeCopy}`}
         </span>
       </Notice>
+
+      <SessionTypeDefinitionsPanel modes={snapshot.sessionTypes} websites={snapshot.websites} onSave={handleSaveMode} onDelete={handleDeleteMode} />
 
       {snapshot.policy.isHoliday ? (
         <Notice tone="warning" icon="sun">
@@ -132,7 +148,7 @@ export function SchedulesPage() {
           <EmptyState
             icon="calendar"
             title="No sessions yet"
-            description="Without a recurring session, Focusory stays in free time. Add a learning or job-search window so restrictions switch on automatically."
+            description="Without a recurring session, Focusory stays in free time. Add a schedule using Focus Mode, Job Search, or one of your own types."
             action={
               <Button variant="primary" size="sm" icon={<Icon name="plus" size={15} />} onClick={openCreate}>
                 Add your first session
@@ -144,7 +160,7 @@ export function SchedulesPage() {
         <ul className="space-y-2.5">
           {schedules.map((schedule) => {
             const active = activeIds.has(schedule.id);
-            const learning = schedule.type === 'learning';
+            const learning = schedule.type === 'focus' || schedule.type === 'learning';
             const overnight = isOvernightSchedule(schedule);
             return (
               <li
@@ -161,7 +177,7 @@ export function SchedulesPage() {
                         : 'bg-sky-100 text-sky-700 dark:bg-sky-400/10 dark:text-sky-300'
                     }`}
                   >
-                    <Icon name={learning ? 'book' : 'briefcase'} size={17} />
+                    <Icon name={learning ? 'book' : schedule.type === 'job-search' ? 'briefcase' : 'settings'} size={17} />
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -176,7 +192,7 @@ export function SchedulesPage() {
                       <span className="mono">{formatClockTime(schedule.endTime)}</span>
                       <span className="ml-2 text-slate-400 dark:text-slate-500">·</span>{' '}
                       <span className={learning ? 'text-emerald-700 dark:text-emerald-300' : 'text-sky-700 dark:text-sky-300'}>
-                        {SCHEDULE_TYPE_LABELS[schedule.type]}
+                        {snapshot.sessionTypes.find((type) => type.id === schedule.type)?.name ?? SCHEDULE_TYPE_LABELS[schedule.type] ?? schedule.type}
                       </span>
                     </p>
                     <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
@@ -227,6 +243,7 @@ export function SchedulesPage() {
       <ScheduleForm
         open={formOpen}
         schedule={editing}
+        sessionTypes={snapshot.sessionTypes}
         onClose={() => {
           setFormOpen(false);
           setEditing(null);

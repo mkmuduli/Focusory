@@ -32,7 +32,7 @@ import { APP_NAME } from '../config/brand';
 type DurationChoice = number | 'custom';
 
 export interface PopupModeIndicator {
-  label: 'Learning' | 'Job Search' | 'Focus Session' | 'Break' | 'Holiday' | 'Free Time';
+  label: string;
   tone: BadgeTone;
   icon: IconName;
 }
@@ -41,11 +41,13 @@ export function getPopupModeIndicator(policy: PolicyResult): PopupModeIndicator 
   if (policy.isHoliday) return { label: 'Holiday', tone: 'blue', icon: 'sun' };
   switch (policy.mode) {
     case 'learning':
-      return { label: 'Learning', tone: 'green', icon: 'book' };
+      return { label: policy.modeLabel ?? 'Focus Mode', tone: 'green', icon: 'book' };
     case 'job-search':
-      return { label: 'Job Search', tone: 'blue', icon: 'briefcase' };
+      return { label: policy.modeLabel ?? 'Job Search', tone: 'blue', icon: 'briefcase' };
+    case 'custom':
+      return { label: policy.modeLabel ?? 'Session', tone: 'violet', icon: 'settings' };
     case 'focus':
-      return { label: 'Focus Session', tone: 'green', icon: 'timer' };
+      return { label: policy.modeLabel ?? (policy.reason === 'pomodoro-focus' ? 'Focus Session' : 'Focus Mode'), tone: 'green', icon: policy.reason === 'pomodoro-focus' ? 'timer' : 'book' };
     case 'break':
       return { label: 'Break', tone: 'amber', icon: 'coffee' };
     case 'free':
@@ -62,15 +64,16 @@ function earliestWindow(a: NextWindow | null, b: NextWindow | null): NextWindow 
 
 /** Short "what's next" sentence for the popup based on the recurring schedule. */
 export function describeNextActivity(
-  snapshot: Pick<AppSnapshot, 'schedules' | 'policy'>,
+  snapshot: Pick<AppSnapshot, 'schedules' | 'policy' | 'sessionTypes'>,
   now: Date,
 ): string {
-  const { policy, schedules } = snapshot;
+  const { policy, schedules, sessionTypes } = snapshot;
   if (policy.isHoliday) return 'Next: No scheduled activity.';
 
-  const nextLearning = getNextWindowStart(schedules, 'learning', now);
-  const nextJob = getNextWindowStart(schedules, 'job-search', now);
-  const nextWindow = earliestWindow(nextLearning, nextJob);
+  const nextWindow = sessionTypes
+    .map((type) => getNextWindowStart(schedules, type.id, now))
+    .filter((window): window is NextWindow => window !== null)
+    .reduce<NextWindow | null>((best, candidate) => earliestWindow(best, candidate), null);
 
   let activeEnd: Date | null = null;
   if (policy.activeSchedule) {
@@ -82,7 +85,7 @@ export function describeNextActivity(
     return `Next: Free Time at ${formatTimeLocal(activeEnd)}.`;
   }
   if (nextWindow) {
-    const label = nextWindow.schedule.type === 'learning' ? 'Learning session' : 'Job Search';
+    const label = sessionTypes.find((type) => type.id === nextWindow.schedule.type)?.name ?? nextWindow.schedule.type;
     return `Next: ${label} at ${formatTimeLocal(nextWindow.start)}.`;
   }
   return 'Next: No scheduled activity.';
@@ -103,8 +106,8 @@ function idleSupportCopy(policy: PolicyResult, websitesCount: number): string {
   if (policy.isHoliday) {
     return 'Today is a holiday. Schedules and restrictions are paused, and holiday rules take priority over focus sessions.';
   }
-  if (policy.mode === 'learning') {
-    return 'Learning mode is active. A focus session keeps your restrictions on, then starts a timed break automatically.';
+  if (policy.mode === 'focus' || policy.mode === 'learning') {
+    return 'Focus Mode is active. A timed focus session can add an automatic break.';
   }
   if (policy.mode === 'job-search') {
     return 'Job Search mode is active. During a focus session, all configured sites stay blocked until your break starts.';

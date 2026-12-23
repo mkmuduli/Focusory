@@ -30,10 +30,13 @@ function modeCardClass(policy: PolicyResult): string {
     return 'border-sky-300/60 bg-gradient-to-br from-sky-50 via-white to-indigo-50 dark:border-sky-400/20 dark:from-sky-400/[0.12] dark:via-slate-900/80 dark:to-indigo-400/[0.06]';
   }
   switch (policy.mode) {
+    case 'focus':
     case 'learning':
       return 'border-emerald-300/60 bg-gradient-to-br from-emerald-50 via-white to-teal-50 dark:border-emerald-400/20 dark:from-emerald-400/[0.14] dark:via-slate-900/80 dark:to-teal-400/[0.06]';
     case 'job-search':
       return 'border-sky-300/60 bg-gradient-to-br from-sky-50 via-white to-blue-50 dark:border-sky-400/20 dark:from-sky-400/[0.14] dark:via-slate-900/80 dark:to-blue-400/[0.06]';
+    case 'custom':
+      return 'border-violet-300/60 bg-gradient-to-br from-violet-50 via-white to-indigo-50 dark:border-violet-400/20 dark:from-violet-400/[0.14] dark:via-slate-900/80 dark:to-indigo-400/[0.06]';
     case 'break':
       return 'border-amber-300/60 bg-gradient-to-br from-amber-50 via-white to-orange-50 dark:border-amber-400/20 dark:from-amber-400/[0.14] dark:via-slate-900/80 dark:to-orange-400/[0.06]';
     default:
@@ -48,6 +51,10 @@ function modeIconClass(policy: PolicyResult): string {
     return 'bg-sky-500/15 text-sky-700 dark:text-sky-300';
   }
   switch (policy.mode) {
+    case 'custom':
+      return 'bg-violet-500/15 text-violet-700 dark:text-violet-300';
+    case 'focus':
+      return 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300';
     case 'learning':
       return 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300';
     case 'break':
@@ -117,10 +124,11 @@ export function DashboardPage({ onNavigate }: { onNavigate: (section: SectionId)
   const activeBreak = policy.mode === 'break' ? policy.activeBreak : null;
 
   const nextWindow = useMemo(() => {
-    const nextLearning = getNextWindowStart(snapshot.schedules, 'learning', now);
-    const nextJob = getNextWindowStart(snapshot.schedules, 'job-search', now);
-    return earliestWindow(nextLearning, nextJob);
-  }, [snapshot.schedules, now]);
+    return snapshot.sessionTypes
+      .map((type) => getNextWindowStart(snapshot.schedules, type.id, now))
+      .filter((window): window is NextWindow => window !== null)
+      .reduce<NextWindow | null>((best, candidate) => earliestWindow(best, candidate), null);
+  }, [snapshot.schedules, snapshot.sessionTypes, now]);
 
   const pendingTasks = useMemo(
     () => snapshot.tasks.filter((task) => task.status === 'pending'),
@@ -324,7 +332,7 @@ export function DashboardPage({ onNavigate }: { onNavigate: (section: SectionId)
               <>
                 <p className="mt-2 text-xs font-bold text-slate-900 dark:text-white">{nextWindow.schedule.name}</p>
                 <p className="mt-0.5 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
-                  {nextWindow.schedule.type === 'learning' ? 'Learning' : 'Job search'} ·{' '}
+                  {snapshot.sessionTypes.find((type) => type.id === nextWindow.schedule.type)?.name ?? nextWindow.schedule.type} ·{' '}
                   {formatRelativeDay(nextWindow.start, now)} – {formatTimeLocal(nextWindow.end)}
                 </p>
               </>
@@ -332,7 +340,7 @@ export function DashboardPage({ onNavigate }: { onNavigate: (section: SectionId)
               <>
                 <p className="mt-2 text-xs font-bold text-slate-900 dark:text-white">No upcoming session</p>
                 <p className="mt-0.5 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
-                  Add a learning or job-search schedule so restrictions switch on automatically.
+                  Add a Focus Mode, Job Search, or custom schedule type so restrictions switch on automatically.
                 </p>
               </>
             )}

@@ -6,6 +6,8 @@ import type {
   BlockedContext,
   BreakPolicy,
   BreakSession,
+  SessionTypeDefinition,
+  SessionTypeInput,
   DistractionTask,
   FreeTimePolicy,
   Holiday,
@@ -88,6 +90,8 @@ export const api = {
     sendRequest('REMOVE_WEBSITE', { id }),
 
   createSchedule: (input: ScheduleInput): Promise<Schedule> => sendRequest('CREATE_SCHEDULE', { input }),
+  saveSessionTypeDefinition: (input: SessionTypeInput, id?: string): Promise<SessionTypeDefinition> => sendRequest('SAVE_SESSION_TYPE', { input, id }),
+  deleteSessionTypeDefinition: (id: string): Promise<void> => sendRequest('DELETE_SESSION_TYPE', { id }),
   updateSchedule: (id: string, input: ScheduleInput): Promise<Schedule> =>
     sendRequest('UPDATE_SCHEDULE', { id, input }),
   deleteSchedule: (id: string): Promise<void> => sendRequest('DELETE_SCHEDULE', { id }),

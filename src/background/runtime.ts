@@ -6,6 +6,7 @@ import type {
   BlockedContext,
   BreakPolicy,
   BreakSession,
+  SessionTypeInput,
   DistractionTask,
   FreeTimePolicy,
   Holiday,
@@ -523,7 +524,10 @@ export class FocusGuardRuntime {
 
       case 'CREATE_SCHEDULE': {
         await this.requireUnlocked(now);
-        const input = validateScheduleInput(message.input, state.schedules);
+        const input = validateScheduleInput(message.input, state.schedules, undefined, [...state.sessionTypes.map((type) => type.id), 'learning']);
+        if (input.type !== 'learning' && !state.sessionTypes.some((type) => type.id === input.type)) {
+          throw new FocusGuardError('VALIDATION_ERROR', 'Choose an available schedule type.', 'type');
+        }
         const schedule: Schedule = {
           ...input,
           id: this.uuid(),
@@ -534,10 +538,53 @@ export class FocusGuardRuntime {
         return this.endMutation(now, schedule);
       }
 
+      case 'SAVE_SESSION_TYPE': {
+        await this.requireUnlocked(now);
+        const input = message.input as SessionTypeInput;
+        const name = typeof input.name === 'string' ? input.name.trim() : '';
+        if (!name || name.length > 60) throw new FocusGuardError('VALIDATION_ERROR', 'Enter a type name up to 60 characters.', 'name');
+        const allowedCategories = Array.isArray(input.allowedCategories)
+          ? [...new Set(input.allowedCategories)].filter((category) => ['entertainment', 'social-media', 'job-search', 'other'].includes(category))
+          : [];
+        const allowedWebsiteIds = Array.isArray(input.allowedWebsiteIds)
+          ? [...new Set(input.allowedWebsiteIds)].filter((id) => state.websites.some((website) => website.id === id))
+          : [];
+        let mode = message.id ? state.sessionTypes.find((entry) => entry.id === message.id) : undefined;
+        if (message.id && !mode) throw new FocusGuardError('NOT_FOUND', 'That schedule type no longer exists.');
+        if (!mode && state.sessionTypes.length >= 100) throw new FocusGuardError('VALIDATION_ERROR', 'You can create up to 100 schedule types.');
+        if (mode) {
+          mode.name = name;
+          if (mode.builtIn !== 'focus') {
+            mode.allowedCategories = allowedCategories;
+            mode.allowedWebsiteIds = allowedWebsiteIds;
+          }
+        } else {
+          mode = { id: this.uuid(), name, allowedCategories, allowedWebsiteIds, builtIn: null, createdAt: now.toISOString() };
+          state.sessionTypes.push(mode);
+        }
+        await this.saveState(state, now);
+        return this.endMutation(now, mode);
+      }
+
+      case 'DELETE_SESSION_TYPE': {
+        await this.requireUnlocked(now);
+        const id = message.id;
+        const type = state.sessionTypes.find((mode) => mode.id === id);
+        if (!type) throw new FocusGuardError('NOT_FOUND', 'That schedule type no longer exists.');
+        if (type.builtIn === 'focus') throw new FocusGuardError('CONFLICT', 'Focus Mode cannot be deleted.');
+        if (state.schedules.some((schedule) => schedule.type === id)) throw new FocusGuardError('CONFLICT', 'Remove or change schedules using this type first.');
+        state.sessionTypes = state.sessionTypes.filter((mode) => mode.id !== id);
+        await this.saveState(state, now);
+        return this.endMutation(now, undefined);
+      }
+
       case 'UPDATE_SCHEDULE': {
         await this.requireUnlocked(now);
         const existing = this.findSchedule(state, message.id);
-        const input = validateScheduleInput(message.input, state.schedules, existing.id);
+        const input = validateScheduleInput(message.input, state.schedules, existing.id, [...state.sessionTypes.map((type) => type.id), 'learning']);
+        if (input.type !== 'learning' && !state.sessionTypes.some((type) => type.id === input.type)) {
+          throw new FocusGuardError('VALIDATION_ERROR', 'Choose an available schedule type.', 'type');
+        }
         existing.name = input.name;
         existing.type = input.type;
         existing.daysOfWeek = input.daysOfWeek;
@@ -561,7 +608,7 @@ export class FocusGuardRuntime {
         const schedule = this.findSchedule(state, message.id);
         const enabled = Boolean(message.enabled);
         if (enabled) {
-          const input = validateScheduleInput({ ...schedule, enabled: true }, state.schedules, schedule.id);
+          const input = validateScheduleInput({ ...schedule, enabled: true }, state.schedules, schedule.id, [...state.sessionTypes.map((type) => type.id), 'learning']);
           schedule.enabled = input.enabled;
         } else {
           schedule.enabled = false;
@@ -1159,6 +1206,7 @@ export class FocusGuardRuntime {
       now,
       websites: state.websites,
       schedules: state.schedules,
+      sessionTypes: state.sessionTypes,
       holidays: state.holidays,
       breaks: state.breaks,
       settings: state.settings,
@@ -1345,18 +1393,23 @@ export class FocusGuardRuntime {
     const count = ruleSync
       ? ruleSync.enforcedDomains.length
       : new Set(policy.blockedDomains.map((entry) => entry.domain)).size;
-    if (policy.mode === 'learning') {
+    if (policy.mode === 'learning' || policy.mode === 'focus') {
+      const modeName = policy.modeLabel ?? 'Focus Mode';
       await this.gateway.setBadge(
         count > 0 ? String(count) : 'ON',
         '#059669',
-        `Focusory — Learning mode · ${count} ${count === 1 ? 'site' : 'sites'} restricted`,
+        `Focusory — ${modeName} · ${count} ${count === 1 ? 'site' : 'sites'} restricted`,
       );
+      return;
+    }
+    if (policy.mode === 'custom') {
+      await this.gateway.setBadge(count > 0 ? String(count) : 'ON', '#7c3aed', `Focusory — ${policy.modeLabel ?? 'Session'} · ${count} ${count === 1 ? 'site' : 'sites'} restricted`);
       return;
     }
     await this.gateway.setBadge(
       count > 0 ? String(count) : 'JOB',
       '#2563eb',
-      `Focusory — Job search mode · ${count} ${count === 1 ? 'site' : 'sites'} restricted`,
+      `Focusory — ${policy.modeLabel ?? 'Job Search'} · ${count} ${count === 1 ? 'site' : 'sites'} restricted`,
     );
   }
 
@@ -1398,6 +1451,7 @@ export class FocusGuardRuntime {
         ...schedule,
         daysOfWeek: [...schedule.daysOfWeek],
       })),
+      sessionTypes: state.sessionTypes.map((mode) => ({ ...mode, allowedCategories: [...mode.allowedCategories], allowedWebsiteIds: [...mode.allowedWebsiteIds] })),
       tasks: state.tasks.map((task) => ({ ...task })),
       breaks: state.breaks.map((session) => ({ ...session })),
       holidays: state.holidays.map((holiday) => ({ ...holiday })),
@@ -1426,6 +1480,7 @@ export class FocusGuardRuntime {
     const hasPassword = Boolean(state.settings.passwordHash);
     const baseContext = {
       mode: policy.mode,
+      modeLabel: policy.modeLabel,
       reason: policy.reason,
       isHoliday: policy.isHoliday,
       scheduleName: policy.activeSchedule?.name ?? null,

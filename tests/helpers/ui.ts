@@ -117,6 +117,7 @@ export function makeSnapshot(overrides: Partial<AppSnapshot> = {}): AppSnapshot 
     },
     websites: [],
     schedules: [],
+    sessionTypes: [],
     tasks: [],
     breaks: [],
     holidays: [],

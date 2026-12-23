@@ -112,6 +112,19 @@ describe('central policy evaluator', () => {
     expect(isHostnameBlockedByPolicy('www.youtube.com', policy)).toBe(true);
   });
 
+  it('applies reusable schedule-type category and individual-site allowances', () => {
+    const policy = evaluate({
+      schedules: [{ ...LEARNING, id: 'writing', type: 'writing', name: 'Writing hour' }],
+      sessionTypes: [{
+        id: 'writing', name: 'Writing', allowedCategories: ['social-media'], allowedWebsiteIds: ['w1'],
+        builtIn: null, createdAt: '',
+      }],
+    });
+    expect(policy.mode).toBe('custom');
+    expect(policy.modeLabel).toBe('Writing');
+    expect(policy.blockedDomains.map((site) => site.websiteId).sort()).toEqual(['w3']);
+  });
+
   it('job-search schedules never block job-search sites, even when job-search sites are all that is configured', () => {
     const onlyJobSites = WEBSITES.filter((site) => site.category === 'job-search');
     const policy = evaluate({ schedules: [JOB_SEARCH], websites: onlyJobSites });

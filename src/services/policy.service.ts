@@ -1,6 +1,7 @@
 import type {
   AdministratorSettings,
   BreakSession,
+  SessionTypeDefinition,
   FreeTimePolicy,
   Holiday,
   PolicyBlockedDomain,
@@ -23,6 +24,7 @@ export interface PolicyInput {
   settings: Pick<AdministratorSettings, 'freeTimePolicy'>;
   /** The active/paused Pomodoro session, if any. Expired timers are ignored defensively. */
   activePomodoro?: PomodoroSession | null;
+  sessionTypes?: readonly SessionTypeDefinition[];
 }
 
 export function findActiveBreak(breaks: readonly BreakSession[], now: Date): BreakSession | null {
@@ -117,6 +119,7 @@ export function evaluatePolicy(input: PolicyInput): PolicyResult {
   }
   const activeSchedules = getActiveSchedules(schedules, now);
   const activeSchedule = selectPrimarySchedule(activeSchedules);
+  const activeType = activeSchedule ? input.sessionTypes?.find((item) => item.id === activeSchedule.type) : undefined;
 
   if (holiday) {
     return {
@@ -151,6 +154,7 @@ export function evaluatePolicy(input: PolicyInput): PolicyResult {
   if (pomodoroFocus) {
     return {
       mode: 'focus',
+      modeLabel: 'Focus Session',
       reason: 'pomodoro-focus',
       isHoliday: false,
       holiday: null,
@@ -163,10 +167,11 @@ export function evaluatePolicy(input: PolicyInput): PolicyResult {
     };
   }
 
-  if (activeSchedule?.type === 'learning') {
+  if (activeSchedule && (activeSchedule.type === 'learning' || activeSchedule.type === 'focus')) {
     return {
-      mode: 'learning',
-      reason: 'learning-schedule',
+      mode: activeSchedule.type === 'learning' ? 'learning' : 'focus',
+      modeLabel: activeType?.name ?? 'Focus Mode',
+      reason: activeSchedule.type === 'learning' ? 'learning-schedule' : 'focus-schedule',
       isHoliday: false,
       holiday: null,
       activeSchedule,
@@ -178,11 +183,21 @@ export function evaluatePolicy(input: PolicyInput): PolicyResult {
     };
   }
 
-  if (activeSchedule?.type === 'job-search') {
-    const allowed: WebsiteCategory[] = ['job-search'];
+  if (activeSchedule) {
+    const mode = input.sessionTypes?.find((item) => item.id === activeSchedule.type);
+    if (mode?.builtIn === 'focus') {
+      return {
+        mode: 'focus', reason: 'focus-schedule', isHoliday: false, holiday: null,
+        activeSchedule, activeSchedules, activeBreak: null, activePomodoro: null,
+        blockedDomains: blockedFromWebsites(websites), allowedCategories: [],
+      };
+    }
+    const allowedCategories: WebsiteCategory[] = mode?.allowedCategories ?? (activeSchedule.type === 'job-search' ? ['job-search'] : []);
+    const allowedWebsiteIds = mode?.allowedWebsiteIds ?? [];
     return {
-      mode: 'job-search',
-      reason: 'job-search-schedule',
+      mode: activeSchedule.type === 'job-search' ? 'job-search' : 'custom',
+      modeLabel: activeType?.name ?? (activeSchedule.type === 'job-search' ? 'Job Search' : 'Session'),
+      reason: activeSchedule.type === 'job-search' ? 'job-search-schedule' : 'custom-schedule',
       isHoliday: false,
       holiday: null,
       activeSchedule,
@@ -190,9 +205,9 @@ export function evaluatePolicy(input: PolicyInput): PolicyResult {
       activeBreak: null,
       activePomodoro: null,
       blockedDomains: blockedFromWebsites(websites).filter(
-        (website) => website.category !== 'job-search',
+        (website) => !allowedCategories.includes(website.category) && !allowedWebsiteIds.includes(website.websiteId),
       ),
-      allowedCategories: allowed,
+      allowedCategories,
     };
   }
 

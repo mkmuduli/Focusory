@@ -3,6 +3,7 @@ import type {
   BlockedAttempt,
   BreakPolicy,
   BreakSession,
+  SessionTypeDefinition,
   DistractionTask,
   FreeTimePolicy,
   Holiday,
@@ -66,6 +67,30 @@ export const SCHEMA_MIGRATIONS: MigrationMap = {
           : task)
       : raw.tasks,
   }),
+  3: (raw) => ({
+    ...raw,
+    schedules: Array.isArray(raw.schedules)
+      ? raw.schedules.map((schedule) => isRecord(schedule)
+          ? { allowedCategories: [], allowedWebsiteIds: [], ...schedule }
+          : schedule)
+      : raw.schedules,
+  }),
+  4: (raw) => {
+    const baseDate = isRecord(raw.meta) && typeof raw.meta.createdAt === 'string' ? raw.meta.createdAt : new Date(0).toISOString();
+    const types: Record<string, unknown>[] = [
+      { id: 'focus', name: 'Focus Mode', allowedCategories: [], allowedWebsiteIds: [], builtIn: 'focus', createdAt: baseDate },
+      { id: 'job-search', name: 'Job Search', allowedCategories: ['job-search'], allowedWebsiteIds: [], builtIn: 'job-search', createdAt: baseDate },
+    ];
+    const schedules = Array.isArray(raw.schedules) ? raw.schedules.map((entry) => {
+      if (!isRecord(entry)) return entry;
+      if (entry.type === 'learning') return { ...entry, type: 'focus' };
+      if (entry.type !== 'custom') return entry;
+      const id = `legacy-type-${String(entry.id)}`;
+      types.push({ id, name: typeof entry.name === 'string' ? entry.name : 'Custom Type', allowedCategories: entry.allowedCategories, allowedWebsiteIds: entry.allowedWebsiteIds, builtIn: null, createdAt: entry.createdAt });
+      return { ...entry, type: id };
+    }) : raw.schedules;
+    return { ...raw, schedules, sessionTypes: [...types, ...(Array.isArray(raw.sessionTypes) ? raw.sessionTypes : [])] };
+  },
 };
 
 export function createDefaultSettings(timeZone: string): AdministratorSettings {
@@ -89,6 +114,10 @@ export function createDefaultState(now: Date, timeZone: string): PersistedState 
     settings: createDefaultSettings(timeZone),
     websites: [],
     schedules: [],
+    sessionTypes: [
+      { id: 'focus', name: 'Focus Mode', allowedCategories: [], allowedWebsiteIds: [], builtIn: 'focus', createdAt: timestamp },
+      { id: 'job-search', name: 'Job Search', allowedCategories: ['job-search'], allowedWebsiteIds: [], builtIn: 'job-search', createdAt: timestamp },
+    ],
     tasks: [],
     breaks: [],
     holidays: [],
@@ -142,7 +171,7 @@ function isWebsiteCategory(value: unknown): value is WebsiteCategory {
 }
 
 function isScheduleType(value: unknown): value is ScheduleType {
-  return value === 'learning' || value === 'job-search';
+  return typeof value === 'string' && value.length > 0 && value.length <= 120;
 }
 
 function isTheme(value: unknown): value is ThemePreference {
@@ -315,6 +344,32 @@ function sanitizeSchedules(raw: unknown): Schedule[] {
       endTime: entry.endTime,
       enabled: entry.enabled,
       createdAt: new Date(entry.createdAt).toISOString(),
+      allowedCategories: Array.isArray(entry.allowedCategories)
+        ? entry.allowedCategories.filter(isWebsiteCategory)
+        : [],
+      allowedWebsiteIds: Array.isArray(entry.allowedWebsiteIds)
+        ? entry.allowedWebsiteIds.filter((id): id is string => typeof id === 'string')
+        : [],
+    });
+  }
+  return result;
+}
+
+function sanitizeSessionTypeDefinitions(raw: unknown): SessionTypeDefinition[] {
+  if (!Array.isArray(raw)) return [];
+  const ids = new Set<string>();
+  const result: SessionTypeDefinition[] = [];
+  for (const entry of raw) {
+    if (!isRecord(entry) || !isNonEmptyString(entry.id) || ids.has(entry.id)) continue;
+    if (!isNonEmptyString(entry.name) || entry.name.trim().length > 60 || !isValidIsoDate(entry.createdAt)) continue;
+    ids.add(entry.id);
+    result.push({
+      id: entry.id,
+      name: entry.name.trim(),
+      allowedCategories: Array.isArray(entry.allowedCategories) ? entry.allowedCategories.filter(isWebsiteCategory) : [],
+      allowedWebsiteIds: Array.isArray(entry.allowedWebsiteIds) ? entry.allowedWebsiteIds.filter((id): id is string => typeof id === 'string') : [],
+      createdAt: new Date(entry.createdAt).toISOString(),
+      builtIn: entry.builtIn === 'focus' || entry.builtIn === 'job-search' ? entry.builtIn : null,
     });
   }
   return result;
@@ -485,6 +540,7 @@ export function normalizePersistedState(
   if (
     !Array.isArray(raw.websites) ||
     !Array.isArray(raw.schedules) ||
+    !Array.isArray(raw.sessionTypes) ||
     !Array.isArray(raw.tasks) ||
     !Array.isArray(raw.breaks) ||
     !Array.isArray(raw.holidays) ||
@@ -504,6 +560,7 @@ export function normalizePersistedState(
     settings,
     websites: sanitizeWebsites(raw.websites),
     schedules: sanitizeSchedules(raw.schedules),
+    sessionTypes: sanitizeSessionTypeDefinitions(raw.sessionTypes),
     tasks: sanitizeTasks(raw.tasks),
     breaks: sanitizeBreaks(raw.breaks),
     holidays: sanitizeHolidays(raw.holidays),
